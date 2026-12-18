@@ -120,7 +120,7 @@ namespace keycuts.Tests
 
         #region macOS
 
-        [Theory]
+        [MacTheory]
         [InlineData("/Applications/keycuts.app/Contents/MacOS/", "/Applications/keycuts.app")]
         [InlineData("/Applications/keycuts.app/Contents/MacOS", "/Applications/keycuts.app")]
         [InlineData("/Users/me/repo/keycuts.App/bin/Debug/net10.0/", null)]
@@ -129,7 +129,7 @@ namespace keycuts.Tests
             Assert.Equal(expected, MacUpdatePackage.FindBundle(executableFolder));
         }
 
-        [Theory]
+        [MacTheory]
         [InlineData("/Applications/keycuts.app", true, null)]
         [InlineData("/Users/me/Applications/keycuts.app", true, null)]
         [InlineData("/Applications/keycuts.app", false, "keycuts can\u2019t replace itself in /Applications.")]

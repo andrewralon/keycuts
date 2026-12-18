@@ -10,7 +10,7 @@
              x:DataType="vm:SettingsViewModel"
              Background="{DynamicResource SurfaceBrush}" AutomationProperties.Name="settings">
   <!-- #218 (WPF's Views/SettingsView): Settings as the main window's third screen. No heading and no Save button: every change is
-       stored as it is made (SettingsViewModel). Rows 16 apart, sections 24. Live lines stay in the tree and take no room while
+       stored as it is made (SettingsViewModel). Rows 12 apart, sections 20, on both systems (#369). Live lines stay in the tree and take no room while
        empty (docs/macos-port.md, correction 10). -->
   <UserControl.Styles>
     <!-- A setting's name: body text, SemiBold -->
@@ -25,19 +25,13 @@
       <Setter Property="Theme" Value="{StaticResource Caption}" />
       <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
-    <!-- A row after the first in its section; the control sits 16 to the right of the text -->
+    <!-- A row after the first in its section, 12 below it; the control sits 16 to the right of the text. Both systems have enough
+         rows (macOS the PATH switch, both Install updates automatically, #369) that 16 and 24 no longer fit 470 high. -->
     <Style Selector="Grid.SettingRow">
-      <Setter Property="Margin" Value="0,16,0,0" />
-    </Style>
-    <!-- A section after the first: 24 above its label -->
-    <Style Selector="controls|SectionLabel.LaterSection">
-      <Setter Property="Margin" Value="0,24,0,8" />
-    </Style>
-    <!-- macOS has more rows (the PATH switch, the Run box), so rows are 12 apart and sections 20 there, to fit 470 high -->
-    <Style Selector="Grid.mac Grid.SettingRow">
       <Setter Property="Margin" Value="0,12,0,0" />
     </Style>
-    <Style Selector="Grid.mac controls|SectionLabel.LaterSection">
+    <!-- A section after the first: 20 above its label -->
+    <Style Selector="controls|SectionLabel.LaterSection">
       <Setter Property="Margin" Value="0,20,0,8" />
     </Style>
     <!-- A live line with nothing to say takes no room (the folder's helper text is empty on macOS) -->

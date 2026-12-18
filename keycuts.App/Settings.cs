@@ -30,6 +30,9 @@ namespace keycuts.GUI
         /// <summary>Check GitHub for a newer release once a day (#171). On by default.</summary>
         public bool CheckForUpdates { get; set; } = true;
 
+        /// <summary>Install a newer release by itself (#369, #370); needs <see cref="CheckForUpdates"/>. On by default (the owner's choice).</summary>
+        public bool InstallUpdates { get; set; } = true;
+
         public Settings()
         {
             runner = new Runner();
@@ -43,7 +46,7 @@ namespace keycuts.GUI
 
         /// <summary>
         /// What a new install has, for Settings' restore defaults (#218): the right-click menu on (the installer adds it), no
-        /// environment variables, the system theme, and update checks on. The output folder isn't a default here: restore
+        /// environment variables, the system theme, and update checks and automatic installs on. The output folder isn't a default here: restore
         /// defaults never touches it.
         /// </summary>
         public static Settings Defaults()
@@ -53,7 +56,8 @@ namespace keycuts.GUI
                 RightClickContextMenus = true,
                 UseEnvironmentVariables = false,
                 Theme = ThemePreference.System,
-                CheckForUpdates = true
+                CheckForUpdates = true,
+                InstallUpdates = true
             };
         }
 
@@ -64,6 +68,7 @@ namespace keycuts.GUI
             RightClickContextMenus = runner.GetRightClickContextMenu();
             Theme = runner.GetThemePreference();
             CheckForUpdates = runner.GetCheckForUpdates();
+            InstallUpdates = runner.GetInstallUpdates();
         }
 
         public static bool IsValidOutputFolder(string? folder)
@@ -85,6 +90,7 @@ namespace keycuts.GUI
                 runner.SetUseEnvironmentVariables(UseEnvironmentVariables);
                 runner.SetThemePreference(Theme);
                 runner.SetCheckForUpdates(CheckForUpdates);
+                runner.SetInstallUpdates(InstallUpdates);
 
                 return runner.SetRightClickContextMenu(RightClickContextMenus) ? null : ContextMenuFailedMessage;
             }

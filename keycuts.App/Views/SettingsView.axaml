@@ -10,7 +10,7 @@
              x:DataType="vm:SettingsViewModel"
              Background="{DynamicResource SurfaceBrush}" AutomationProperties.Name="settings">
   <!-- #218 (WPF's Views/SettingsView): Settings as the main window's third screen. No heading and no Save button: every change is
-       stored as it is made (SettingsViewModel). Rows 16 apart, sections 24. Live lines stay in the tree and take no room while
+       stored as it is made (SettingsViewModel). Rows 12 apart, sections 20, on both systems (#369). Live lines stay in the tree and take no room while
        empty (docs/macos-port.md, correction 10). -->
   <UserControl.Styles>
     <!-- A setting's name: body text, SemiBold -->
@@ -25,19 +25,13 @@
       <Setter Property="Theme" Value="{StaticResource Caption}" />
       <Setter Property="Margin" Value="0,4,0,0" />
     </Style>
-    <!-- A row after the first in its section; the control sits 16 to the right of the text -->
+    <!-- A row after the first in its section, 12 below it; the control sits 16 to the right of the text. Both systems have enough
+         rows (macOS the PATH switch, both Install updates automatically, #369) that 16 and 24 no longer fit 470 high. -->
     <Style Selector="Grid.SettingRow">
-      <Setter Property="Margin" Value="0,16,0,0" />
-    </Style>
-    <!-- A section after the first: 24 above its label -->
-    <Style Selector="controls|SectionLabel.LaterSection">
-      <Setter Property="Margin" Value="0,24,0,8" />
-    </Style>
-    <!-- macOS has more rows (the PATH switch, the Run box), so rows are 12 apart and sections 20 there, to fit 470 high -->
-    <Style Selector="Grid.mac Grid.SettingRow">
       <Setter Property="Margin" Value="0,12,0,0" />
     </Style>
-    <Style Selector="Grid.mac controls|SectionLabel.LaterSection">
+    <!-- A section after the first: 20 above its label -->
+    <Style Selector="controls|SectionLabel.LaterSection">
       <Setter Property="Margin" Value="0,20,0,8" />
     </Style>
     <!-- A live line with nothing to say takes no room (the folder's helper text is empty on macOS) -->
@@ -58,6 +52,9 @@
     </Style>
     <Style Selector="TextBlock.SettingNote.warning">
       <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock#UpdateStatusMessage.error">
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
     <Style Selector="TextBlock#IconPickerNoteText.error">
       <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -215,27 +212,18 @@
                           AutomationProperties.HelpText="{x:Static gui:PlatformText.TransparentIconNote}" />
           </Grid>
 
-          <!-- macOS 26 and later, when the build has the signed shortcut (#328): a quick key in Spotlight runs a keycut -->
-          <StackPanel x:Name="SpotlightSection" IsVisible="{Binding IsSpotlightOffered}">
-            <controls:SectionLabel Text="Spotlight" Classes="LaterSection" />
-            <Grid Classes="SettingRow" ColumnDefinitions="*,Auto">
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Quick key" Classes="SettingName" />
-                <TextBlock x:Name="SpotlightNoteText" Text="{x:Static vm:SettingsViewModel.SpotlightNote}" Classes="SettingNote" />
-              </StackPanel>
-              <Button x:Name="BtnAddSpotlightShortcut" Grid.Column="1" Theme="{StaticResource SecondaryButton}" Margin="16,0,0,0"
-                      VerticalAlignment="Center" Content="{x:Static vm:SettingsViewModel.SpotlightButtonText}"
-                      Command="{Binding AddSpotlightShortcutCommand}" AutomationProperties.Name="Add the Run keycut shortcut to Shortcuts"
-                      AutomationProperties.HelpText="{x:Static vm:SettingsViewModel.SpotlightNote}" />
-            </Grid>
-          </StackPanel>
-
-          <!-- Updates (#171): only reads the latest release from GitHub and links to its page -->
+          <!-- Updates (#171): reads the latest release from GitHub; Install updates automatically (#369, #370) installs it -->
           <controls:SectionLabel Text="Updates" Classes="LaterSection" />
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="Check for updates daily" Classes="SettingName" VerticalAlignment="Center" />
             <ToggleButton x:Name="ToggleCheckForUpdates" Grid.Column="1" Theme="{StaticResource ToggleSwitch}" Margin="16,0,0,0"
                           VerticalAlignment="Center" IsChecked="{Binding CheckForUpdates}" AutomationProperties.Name="Check for updates daily" />
+          </Grid>
+          <!-- No note (mockup auto-update-settings-v1): it installs while the window is closed. Off with the daily check, which it needs. -->
+          <Grid x:Name="InstallUpdatesRow" Classes="SettingRow" ColumnDefinitions="*,Auto" IsEnabled="{Binding IsInstallUpdatesEnabled}">
+            <TextBlock Text="Install updates automatically" Classes="SettingName" VerticalAlignment="Center" />
+            <ToggleButton x:Name="ToggleInstallUpdates" Grid.Column="1" Theme="{StaticResource ToggleSwitch}" Margin="16,0,0,0"
+                          VerticalAlignment="Center" IsChecked="{Binding InstallUpdates}" AutomationProperties.Name="Install updates automatically" />
           </Grid>
 
           <!-- The version, the update status and check now: hidden only for the README's screenshots -->
@@ -248,13 +236,14 @@
               </TextBlock>
               <WrapPanel Margin="0,4,0,0">
                 <TextBlock x:Name="UpdateStatusMessage" Text="{Binding UpdateStatusText}" Theme="{StaticResource Caption}"
-                           Classes.silent="{Binding !HasUpdateStatus}" AutomationProperties.LiveSetting="Polite" />
-                <!-- Only while a newer release is known -->
+                           Classes.silent="{Binding !HasUpdateStatus}" Classes.error="{Binding HasUpdateProblem}"
+                           AutomationProperties.LiveSetting="Polite" />
+                <!-- Only while a newer release is known: download, or install now once it is downloaded -->
                 <StackPanel Orientation="Horizontal" IsVisible="{Binding IsUpdateAvailable}">
                   <TextBlock Text=" · " Theme="{StaticResource Caption}" />
-                  <HyperlinkButton x:Name="SettingsDownloadLink" Padding="0" Content="download" FontSize="{StaticResource FontSizeCaption}"
+                  <HyperlinkButton x:Name="SettingsDownloadLink" Padding="0" Content="{Binding UpdateLinkText}" FontSize="{StaticResource FontSizeCaption}"
                                    Command="{Binding DownloadUpdateCommand}" Foreground="{DynamicResource AccentTextBrush}"
-                                   AutomationProperties.Name="Download the new version" />
+                                   AutomationProperties.Name="{Binding UpdateLinkText}" />
                 </StackPanel>
               </WrapPanel>
             </StackPanel>

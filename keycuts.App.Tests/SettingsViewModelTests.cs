@@ -663,8 +663,14 @@ namespace keycuts.Tests
 
             vm.CheckForUpdates = !vm.CheckForUpdates;
             vm.RightClickContextMenus = !vm.RightClickContextMenus;
+            vm.InstallUpdates = !vm.InstallUpdates;
 
-            Assert.Equal(new[] { nameof(SettingsViewModel.CheckForUpdates), nameof(SettingsViewModel.RightClickContextMenus) }, changed);
+            // Install updates automatically needs the daily check, so it follows it (#369)
+            Assert.Equal(new[]
+            {
+                nameof(SettingsViewModel.CheckForUpdates), nameof(SettingsViewModel.IsInstallUpdatesEnabled),
+                nameof(SettingsViewModel.RightClickContextMenus), nameof(SettingsViewModel.InstallUpdates)
+            }, changed);
         }
 
         #endregion

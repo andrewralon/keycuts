@@ -85,6 +85,18 @@ namespace keycuts.GUI.ViewModels
             Manager.CreateRow.KeycutCreated += (sender, e) => _ = ReloadAsync();
             Manager.KeycutDeleted += (sender, e) => Creator.KeycutCount = Manager.KeycutCount;
             Manager.KeycutRestored += (sender, e) => Creator.KeycutCount = Manager.KeycutCount;
+
+            // #369: Settings' Version line follows the automatic update (downloading, ready, failed) while the screen is open
+            if (updateNotice != null)
+            {
+                updateNotice.PropertyChanged += (sender, e) =>
+                {
+                    if (e.PropertyName == nameof(UpdateNoticeViewModel.Message))
+                    {
+                        settings?.RefreshUpdateStatus();
+                    }
+                };
+            }
         }
 
         public CreatorViewModel Creator { get; }

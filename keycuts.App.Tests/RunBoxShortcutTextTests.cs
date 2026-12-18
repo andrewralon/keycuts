@@ -9,11 +9,11 @@ namespace keycuts.Tests
     public class RunBoxShortcutTextTests
     {
         [Fact]
-        public void TheDefaultShortcut_IsShiftCommandSpace_AsAMenuKey()
+        public void TheDefaultShortcut_IsControlSpace_AsAMenuKey()
         {
             var gesture = RunBoxGesture.From(RunBoxHotkey.Default);
 
-            Assert.Equal(new KeyGesture(Key.Space, KeyModifiers.Meta | KeyModifiers.Shift), gesture);
+            Assert.Equal(new KeyGesture(Key.Space, KeyModifiers.Control), gesture);
         }
 
         [Theory]

@@ -6,15 +6,15 @@ namespace keycuts.Common
 {
     /// <summary>
     /// The Run box's global shortcut (Phase 6.2, docs/styleguide.md, Decisions): a key and its modifiers, stored as text
-    /// (<c>Shift+Cmd+Space</c>), shown as macOS writes it (<c>⇧⌘Space</c>), and registered with Carbon by key code. macOS 15 and
+    /// (<c>Ctrl+Space</c>), shown as macOS writes it (<c>⌃Space</c>), and registered with Carbon by key code. macOS 15 and
     /// later take a global shortcut only with ⌘ or ⌃ (<see cref="IsAllowed"/>). On Windows (issue #306) the same record holds
     /// Ctrl, Alt (<see cref="Option"/>), Shift and Win (<see cref="Command"/>), is written <c>Ctrl+Alt+Space</c>
     /// (<see cref="WindowsDisplay"/>) and is registered by virtual key (<c>RegisterHotKey</c>). Pure, so it's tested everywhere.
     /// </summary>
     public sealed record RunBoxHotkey(string Key, bool Control, bool Option, bool Shift, bool Command)
     {
-        /// <summary>⇧⌘Space (plan correction 2: not a macOS default, one key from Spotlight).</summary>
-        public static readonly RunBoxHotkey Default = new("Space", false, false, true, true);
+        /// <summary>⌃Space on macOS (issue #363): one key from Spotlight's ⌘Space and easy with one hand.</summary>
+        public static readonly RunBoxHotkey Default = new("Space", true, false, false, false);
 
         /// <summary>Ctrl+Alt+Space on Windows (issue #306): Win+R and Win+Space are Windows' own, Alt+Space is the window menu.</summary>
         public static readonly RunBoxHotkey WindowsDefault = new("Space", true, true, false, false);
@@ -153,11 +153,11 @@ namespace keycuts.Common
         public uint CarbonModifiers =>
             (Command ? CarbonCommand : 0) | (Shift ? CarbonShift : 0) | (Option ? CarbonOption : 0) | (Control ? CarbonControl : 0);
 
-        /// <summary>As macOS writes it: the symbols in the order ⌃ ⌥ ⇧ ⌘, then the key (<c>⇧⌘Space</c>).</summary>
+        /// <summary>As macOS writes it: the symbols in the order ⌃ ⌥ ⇧ ⌘, then the key (<c>⌃Space</c>, <c>⇧⌘Space</c>).</summary>
         public string Display =>
             (Control ? "⌃" : "") + (Option ? "⌥" : "") + (Shift ? "⇧" : "") + (Command ? "⌘" : "") + Key;
 
-        /// <summary>As the settings file keeps it: <c>Shift+Cmd+Space</c>.</summary>
+        /// <summary>As the settings file keeps it: <c>Ctrl+Space</c>, <c>Shift+Cmd+Space</c>.</summary>
         public string Stored =>
             string.Join("+", new[] { Control ? "Ctrl" : null, Option ? "Option" : null, Shift ? "Shift" : null, Command ? "Cmd" : null, Key }.Where(p => p != null));
 

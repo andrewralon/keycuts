@@ -80,7 +80,7 @@ namespace keycuts.GUI.ViewModels
         /// <summary>How many rows show at once (<c>RunBoxRowsHeight</c>), and what Page Up and Page Down move by.</summary>
         public const int VisibleRows = 5;
 
-        private readonly Action<Keycut> run;
+        private readonly Action<Keycut, string> run;
 
         private readonly Action<string> create;
 
@@ -92,13 +92,15 @@ namespace keycuts.GUI.ViewModels
 
         private int selectedIndex = -1;
 
+        private bool isExpanded;
+
         /// <summary>Up or Down moved the selection since the text last changed, so new keycuts must not move it.</summary>
         private bool moved;
 
-        /// <param name="run">Runs a keycut (the app: <see cref="IDesktop.RunKeycut"/>, so its own lines count the run).</param>
+        /// <param name="run">Runs a keycut with the arguments typed after its name, "" for none (the app: <see cref="IDesktop.RunKeycut"/>, so its own lines count the run; #361).</param>
         /// <param name="create">Opens the creator with the name filled in.</param>
         /// <param name="close">Hides the box; the app gives the focus back to the app that had it.</param>
-        public RunBoxViewModel(Action<Keycut> run, Action<string> create, Action close)
+        public RunBoxViewModel(Action<Keycut, string> run, Action<string> create, Action close)
         {
             this.run = run ?? throw new ArgumentNullException(nameof(run));
             this.create = create ?? throw new ArgumentNullException(nameof(create));
@@ -124,7 +126,7 @@ namespace keycuts.GUI.ViewModels
             }
         }
 
-        /// <summary>At the end of the hint line: how many keycuts there are in all, whatever is typed (#337).</summary>
+        /// <summary>At the right of the text box while the rows are open: how many keycuts there are in all, whatever is typed (#337).</summary>
         public string CountText
         {
             get { return keycuts.Count == 1 ? "1 keycut" : keycuts.Count + " keycuts"; }
@@ -138,6 +140,11 @@ namespace keycuts.GUI.ViewModels
                 if (SetProperty(ref text, value ?? string.Empty))
                 {
                     moved = false;
+                    OnPropertyChanged(nameof(Name));
+                    OnPropertyChanged(nameof(Arguments));
+
+                    // Typing opens the rows, and clearing the box closes them again (#362)
+                    SetExpanded(text.Length > 0);
                     Refresh();
                 }
             }
@@ -166,15 +173,49 @@ namespace keycuts.GUI.ViewModels
             get { return Rows.Count > 0; }
         }
 
+        /// <summary>
+        /// Whether the box shows its rows: it opens as the input row alone, and typing, Return, Tab or Down open it (#362). Clearing
+        /// the text closes it again.
+        /// </summary>
+        public bool IsExpanded
+        {
+            get { return isExpanded; }
+        }
+
+        /// <summary>The rows show: expanded, with something to list.</summary>
+        public bool ShowsRows
+        {
+            get { return isExpanded && Rows.Count > 0; }
+        }
+
+        /// <summary>What is typed up to the first space: the keycut's name, which is all that is matched (#361). Leading spaces are ignored.</summary>
+        public string Name
+        {
+            get
+            {
+                var typed = text.TrimStart();
+                var end = typed.IndexOfAny(Whitespace);
+                return end < 0 ? typed : typed.Substring(0, end);
+            }
+        }
+
+        /// <summary>What is typed after the name, trimmed and as typed (quotes kept: the desktop splits them like a shell); handed to the keycut (#361).</summary>
+        public string Arguments
+        {
+            get { return text.TrimStart().Substring(Name.Length).Trim(); }
+        }
+
+        private static readonly char[] Whitespace = { ' ', '\t' };
+
+        /// <summary>True once something has been typed after the name's space, so the name is no longer being completed.</summary>
+        private bool HasArgumentsPart
+        {
+            get { return text.TrimStart().Length > Name.Length; }
+        }
+
         public bool OffersCreate
         {
             get { return Rows.Count == 1 && Rows[0].IsCreate; }
-        }
-
-        /// <summary>The hint line's word after Return: what Return does now.</summary>
-        public string ReturnHint
-        {
-            get { return OffersCreate ? " create" : " run"; }
         }
 
         /// <summary>The rest of the selected keycut's name after what was typed, shown in gray after the caret, which Tab takes.</summary>
@@ -183,22 +224,42 @@ namespace keycuts.GUI.ViewModels
             get
             {
                 var name = Selected is { IsKeycut: true } row ? row.Name : "";
-                return text.Length > 0 && name.Length > text.Length && name.StartsWith(text, StringComparison.OrdinalIgnoreCase) ? name.Substring(text.Length) : "";
+                if (HasArgumentsPart)
+                {
+                    return "";
+                }
+
+                var typed = Name;
+                return typed.Length > 0 && name.Length > typed.Length && name.StartsWith(typed, StringComparison.OrdinalIgnoreCase) ? name.Substring(typed.Length) : "";
             }
         }
 
-        /// <summary>Opening the box: nothing typed, with the keycuts it last had, so it opens at its full height (#332); a fresh list follows.</summary>
+        /// <summary>Opening the box: nothing typed, with the keycuts it last had, ready when it expands (#332); a fresh list follows. It opens collapsed (#362).</summary>
         public void Reset()
         {
             text = string.Empty;
             moved = false;
+            SetExpanded(false);
             OnPropertyChanged(nameof(Text));
+            OnPropertyChanged(nameof(Name));
+            OnPropertyChanged(nameof(Arguments));
             Refresh();
         }
 
         /// <summary>Up and Down, Page Up and Page Down: the selection moves and stops at either end. With no row selected only down does, to the first.</summary>
         public void Move(int by)
         {
+            if (!isExpanded)
+            {
+                // The first Down only opens the rows (#362)
+                if (by > 0)
+                {
+                    Expand();
+                }
+
+                return;
+            }
+
             if (Rows.Count == 0 || (selectedIndex < 0 && by < 0))
             {
                 return;
@@ -208,21 +269,43 @@ namespace keycuts.GUI.ViewModels
             SelectedIndex = selectedIndex < 0 ? 0 : Math.Clamp(selectedIndex + by, 0, Rows.Count - 1);
         }
 
-        /// <summary>Tab: the name becomes the selected keycut's. False when there is nothing to complete.</summary>
+        /// <summary>Opens the rows (#362).</summary>
+        public void Expand()
+        {
+            SetExpanded(true);
+        }
+
+        /// <summary>
+        /// Tab: the name becomes the selected keycut's, and what was typed after it stays (#361). False when there is nothing to
+        /// complete; in the closed box Tab only opens the rows (#362).
+        /// </summary>
         public bool Complete()
         {
-            if (Selected is not { IsKeycut: true } row || string.Equals(row.Name, text, StringComparison.Ordinal))
+            if (!isExpanded)
+            {
+                Expand();
+                return false;
+            }
+
+            if (Selected is not { IsKeycut: true } row || string.Equals(row.Name, Name, StringComparison.Ordinal))
             {
                 return false;
             }
 
-            Text = row.Name;
+            Text = row.Name + text.TrimStart().Substring(Name.Length);
             return true;
         }
 
         /// <summary>Return: runs the selected keycut, or opens the creator for a new name, then closes. Nothing without a row.</summary>
         public void Accept()
         {
+            if (!isExpanded)
+            {
+                // In the closed box Return only opens the rows (#362)
+                Expand();
+                return;
+            }
+
             if (Selected is not { } row)
             {
                 return;
@@ -231,12 +314,12 @@ namespace keycuts.GUI.ViewModels
             close();
             if (row.Keycut is { } keycut)
             {
-                run(keycut);
+                run(keycut, Arguments);
                 CountRun(keycut);
             }
             else
             {
-                create(text.Trim());
+                create(Name);
             }
         }
 
@@ -260,11 +343,21 @@ namespace keycuts.GUI.ViewModels
             }
         }
 
+        private void SetExpanded(bool value)
+        {
+            if (isExpanded != value)
+            {
+                isExpanded = value;
+                OnPropertyChanged(nameof(IsExpanded));
+                OnPropertyChanged(nameof(ShowsRows));
+            }
+        }
+
         /// <param name="chosen">The name of the keycut to select; without one, or when it isn't listed, the first row, or none
         /// while nothing is typed and nothing has been run: the first by name isn't one the user chose before (#337).</param>
         private void Refresh(string? chosen = null)
         {
-            var typed = text.Trim();
+            var typed = Name;
             var rows = new List<RunBoxRow>();
             var first = 0;
 
@@ -293,8 +386,8 @@ namespace keycuts.GUI.ViewModels
             OnPropertyChanged(nameof(SelectedIndex));
             OnPropertyChanged(nameof(Selected));
             OnPropertyChanged(nameof(HasRows));
+            OnPropertyChanged(nameof(ShowsRows));
             OnPropertyChanged(nameof(OffersCreate));
-            OnPropertyChanged(nameof(ReturnHint));
             OnPropertyChanged(nameof(Completion));
         }
     }

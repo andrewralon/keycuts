@@ -24,12 +24,12 @@ namespace keycuts.GUI
             }
         }
 
-        /// <summary>Runs the keycut detached, so its own lines count the run.</summary>
-        public static void Run(Keycut keycut)
+        /// <summary>Runs the keycut detached, so its own lines count the run, with the arguments typed after its name (#361).</summary>
+        public static void Run(Keycut keycut, string arguments)
         {
             try
             {
-                Desktops.Current.RunKeycut(keycut.FilePath);
+                Desktops.Current.RunKeycut(keycut.FilePath, arguments);
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is System.IO.IOException || ex is InvalidOperationException)
             {

@@ -284,7 +284,7 @@ Behavior is what `docs/internals.md` describes; each line needs a test or a reco
 - **Resident memory**: an Avalonia app idling in the menu bar takes tens of MB. Measure in Phase 0.2.
 - **xUnit major version** for Avalonia.Headless 12 (Phase 0.6). *Resolved: xUnit v3 (#265).*
 - **Universal binary vs two `.pkg` files**: two for now. A universal build needs every native library merged with `lipo`.
-- **Default hotkey**: *Resolved: ⇧⌘Space* (⌃⌥Space is a macOS default, Phase 0 results, correction 2; Windows uses Ctrl+Alt+Space).
+- **Default hotkey**: *Resolved: ⇧⌘Space* (⌃⌥Space is a macOS default, Phase 0 results, correction 2; Windows uses Ctrl+Alt+Space). Later changed to ⌃Space (#363).
 - **Version numbers**: *Resolved:* 2.0.0 was the Avalonia cutover on Windows (2026-11-21); 2.1.0 the first macOS release; 2.2.0 added the Spotlight shortcut.
 
 ## Parked

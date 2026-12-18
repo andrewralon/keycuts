@@ -44,9 +44,6 @@
     <Style Selector="TextBlock.target">
       <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
-    <Style Selector="TextBlock.hint">
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
     <!-- On the accent, the target and the runs take the accent's text color too, for 4.5:1 -->
     <Style Selector="ListBox#RunRows > ListBoxItem:selected TextBlock.secondary">
       <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
@@ -56,7 +53,7 @@
   <Border CornerRadius="{StaticResource RadiusXl}" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderStrongBrush}"
           BorderThickness="1" ClipToBounds="True">
     <StackPanel>
-      <Grid Height="{StaticResource RunBoxInputHeight}" ColumnDefinitions="Auto,*" Margin="16,0">
+      <Grid Height="{StaticResource RunBoxInputHeight}" ColumnDefinitions="Auto,*,Auto" Margin="16,0">
         <Image x:Name="Keycap" Width="{StaticResource RunBoxIconSize}" Height="{StaticResource RunBoxIconSize}" VerticalAlignment="Center"
                RenderOptions.BitmapInterpolationMode="HighQuality" />
         <!-- The gray rest of the selected name sits right after the typed text, where Tab would put it -->
@@ -68,9 +65,12 @@
           <TextBox x:Name="RunText" Theme="{StaticResource RunTextBox}" FontSize="{StaticResource FontSizeHeading}" Text="{Binding Text}"
                    VerticalAlignment="Center" AutomationProperties.Name="Run a keycut" />
         </Grid>
+        <!-- How many keycuts there are in all, whatever is typed; only while the rows are open -->
+        <TextBlock x:Name="CountText" Grid.Column="2" Margin="12,0,0,0" Theme="{StaticResource Caption}" Text="{Binding CountText}"
+                   VerticalAlignment="Center" IsVisible="{Binding IsExpanded}" />
       </Grid>
 
-      <StackPanel IsVisible="{Binding HasRows}">
+      <StackPanel IsVisible="{Binding ShowsRows}">
         <!-- MaxHeight also bounds the list: in a StackPanel it would have no end, and every row would be made (#337). The window
              scrolls to the selected row itself, for the keys only -->
         <Border Height="1" Background="{DynamicResource BorderBrush}" />
@@ -94,23 +94,6 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <Border Height="{StaticResource RunBoxHintHeight}" Background="{DynamicResource SurfaceSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,1,0,0" Padding="16,0">
-          <!-- Each piece is centered on its own. The arrows are apart from their word: they come from a fallback font whose taller
-               line would put the word lower than the others -->
-          <Grid x:Name="HintLine" ColumnDefinitions="*,Auto">
-            <StackPanel Orientation="Horizontal" Spacing="16">
-              <TextBlock Theme="{StaticResource Caption}" Classes="hint"><Run Text="Return" FontWeight="SemiBold" /><Run Text="{Binding ReturnHint}" /></TextBlock>
-              <TextBlock Theme="{StaticResource Caption}" Classes="hint" IsVisible="{Binding !OffersCreate}"><Run Text="Tab" FontWeight="SemiBold" /><Run Text=" complete" /></TextBlock>
-              <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !OffersCreate}">
-                <TextBlock Theme="{StaticResource Caption}" Classes="hint" Text="↑ ↓" FontWeight="SemiBold" />
-                <TextBlock Theme="{StaticResource Caption}" Classes="hint" Text="choose" />
-              </StackPanel>
-              <TextBlock Theme="{StaticResource Caption}" Classes="hint"><Run Text="Esc" FontWeight="SemiBold" /><Run Text=" close" /></TextBlock>
-            </StackPanel>
-            <TextBlock x:Name="CountText" Grid.Column="1" Theme="{StaticResource Caption}" Classes="hint" Text="{Binding CountText}" />
-          </Grid>
-        </Border>
       </StackPanel>
     </StackPanel>
   </Border>

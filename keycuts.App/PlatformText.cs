@@ -42,8 +42,8 @@ namespace keycuts.GUI
         /// The welcome panel (Phase 5.5): how to run a keycut. On macOS that's the Run box, from its shortcut, or the name in
         /// Terminal; never Spotlight, which can't run them.
         /// </summary>
-        /// <summary>The Run box's shortcut as macOS writes it (⇧⌘Space), null when none is set. The app points it at the configured one.</summary>
-        public static Func<string?> RunBoxShortcut { get; set; } = () => "⇧⌘Space";
+        /// <summary>The Run box's shortcut as macOS writes it (⌃Space), null when none is set. The app points it at the configured one.</summary>
+        public static Func<string?> RunBoxShortcut { get; set; } = () => "⌃Space";
 
         /// <summary>How the welcome text says to open the Run box: its shortcut, or the menu bar when there is none.</summary>
         private static string RunBoxWay()

@@ -8,14 +8,14 @@ namespace keycuts.Tests
     public class RunBoxHotkeyTests
     {
         [Fact]
-        public void TheDefault_IsShiftCommandSpace()
+        public void TheDefault_IsControlSpace()
         {
             var hotkey = RunBoxHotkey.Default;
 
-            Assert.Equal("⇧⌘Space", hotkey.Display);
-            Assert.Equal("Shift+Cmd+Space", hotkey.Stored);
+            Assert.Equal("⌃Space", hotkey.Display);
+            Assert.Equal("Ctrl+Space", hotkey.Stored);
             Assert.Equal(49u, hotkey.KeyCode);
-            Assert.Equal(RunBoxHotkey.CarbonShift | RunBoxHotkey.CarbonCommand, hotkey.CarbonModifiers);
+            Assert.Equal(RunBoxHotkey.CarbonControl, hotkey.CarbonModifiers);
             Assert.True(hotkey.IsAllowed);
         }
 

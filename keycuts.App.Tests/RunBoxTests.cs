@@ -25,6 +25,8 @@ namespace keycuts.Tests
         {
             public List<string> Ran { get; } = new();
 
+            public List<string> Args { get; } = new();
+
             public List<string> Created { get; } = new();
 
             public int Closed { get; set; }
@@ -47,13 +49,25 @@ namespace keycuts.Tests
             WithBox(Keycuts(), body);
         }
 
-        private static void WithBox(IReadOnlyList<Keycut> keycuts, Action<RunBoxWindow, RunBoxViewModel, Recorder> body)
+        /// <summary>The box as it opens (#362): the input row alone.</summary>
+        private static void WithClosedBox(Action<RunBoxWindow, RunBoxViewModel, Recorder> body)
+        {
+            WithBox(Keycuts(), body, expand: false);
+        }
+
+        /// <summary>Most tests are about the rows, so they open the box expanded.</summary>
+        private static void WithBox(IReadOnlyList<Keycut> keycuts, Action<RunBoxWindow, RunBoxViewModel, Recorder> body, bool expand = true)
         {
             ThemeManager.Apply(Palette.Light);
             var recorder = new Recorder();
-            var viewModel = new RunBoxViewModel(k => recorder.Ran.Add(k.Name), name => recorder.Created.Add(name), () => recorder.Closed++);
+            var viewModel = new RunBoxViewModel((k, args) => { recorder.Ran.Add(k.Name); recorder.Args.Add(args); }, name => recorder.Created.Add(name), () => recorder.Closed++);
             viewModel.Keycuts = keycuts;
             viewModel.Reset();
+            if (expand)
+            {
+                viewModel.Expand();
+            }
+
             var window = new RunBoxWindow(viewModel);
             window.Show();
             window.FocusText();
@@ -93,6 +107,156 @@ namespace keycuts.Tests
 
                 Assert.Equal(new[] { "gmaps" }, recorder.Ran);
                 Assert.Equal(1, recorder.Closed);
+            });
+        }
+
+        [AvaloniaFact]
+        public void OpensAsTheInputRowAlone_AndTypingOpensTheRows_AndClearingClosesThem()
+        {
+            WithClosedBox((window, box, recorder) =>
+            {
+                var rows = MainWindowTests.Named<ListBox>(window, "RunRows");
+                Assert.False(box.IsExpanded);
+                Assert.False(box.ShowsRows);
+                Assert.False(rows.IsEffectivelyVisible);
+
+                Type(window, "g");
+                Assert.True(box.ShowsRows);
+                Assert.True(rows.IsEffectivelyVisible);
+
+                MainWindowTests.Press(window, Key.Back, RawInputModifiers.None);
+                Assert.False(box.ShowsRows);
+                Assert.False(rows.IsEffectivelyVisible);
+            });
+        }
+
+        [AvaloniaFact]
+        public void TheClosedBox_IsAsHighAsTheInputRow()
+        {
+            WithClosedBox((window, box, recorder) =>
+            {
+                var input = (double)window.FindResource("RunBoxInputHeight")!;
+                Assert.InRange(window.Bounds.Height, input, input + 2);
+            });
+        }
+
+        [AvaloniaFact]
+        public void TheClosedBox_DownOnlyOpensTheRows_ThenDownMoves()
+        {
+            WithClosedBox((window, box, recorder) =>
+            {
+                Assert.Equal(0, box.SelectedIndex);
+                MainWindowTests.Press(window, Key.Down, RawInputModifiers.None);
+                Assert.True(box.ShowsRows);
+                Assert.Equal(0, box.SelectedIndex);
+
+                MainWindowTests.Press(window, Key.Down, RawInputModifiers.None);
+                Assert.Equal(1, box.SelectedIndex);
+                Assert.Empty(recorder.Ran);
+            });
+        }
+
+        [AvaloniaFact]
+        public void TheClosedBox_ReturnAndTabOnlyOpenTheRows()
+        {
+            WithClosedBox((window, box, recorder) =>
+            {
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+                Assert.True(box.ShowsRows);
+                Assert.Empty(recorder.Ran);
+                Assert.Equal(0, recorder.Closed);
+            });
+
+            WithClosedBox((window, box, recorder) =>
+            {
+                MainWindowTests.Press(window, Key.Tab, RawInputModifiers.None);
+                Assert.True(box.ShowsRows);
+                Assert.Equal(string.Empty, box.Text);
+                Assert.Empty(recorder.Ran);
+            });
+
+            WithClosedBox((window, box, recorder) =>
+            {
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+                Assert.Equal(new[] { "gmaps" }, recorder.Ran);
+            });
+        }
+
+        [AvaloniaFact]
+        public void ReturnWithArguments_RunsTheKeycutNamedByTheFirstWord_WithTheRest()
+        {
+            WithBox((window, box, recorder) =>
+            {
+                Type(window, "  g HA-3563");
+                Assert.Equal("g", box.Name);
+                Assert.Equal("HA-3563", box.Arguments);
+                Assert.Equal(new[] { "g" }, Names(box).Take(1));
+                Assert.Equal(string.Empty, box.Completion);
+
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+
+                Assert.Equal(new[] { "g" }, recorder.Ran);
+                Assert.Equal(new[] { "HA-3563" }, recorder.Args);
+            });
+        }
+
+        [AvaloniaFact]
+        public void QuotedArguments_ArePassedAsTyped_AndNoneAreEmpty()
+        {
+            WithBox((window, box, recorder) =>
+            {
+                Type(window, "g \"two words\" ");
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+                Assert.Equal(new[] { "\"two words\"" }, recorder.Args);
+            });
+
+            WithBox((window, box, recorder) =>
+            {
+                Type(window, "g");
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+                Assert.Equal(new[] { "" }, recorder.Args);
+            });
+        }
+
+        [AvaloniaFact]
+        public void OnlyTheFirstWordIsMatched()
+        {
+            var keycuts = new[]
+            {
+                new Keycut { Name = "h", Target = "/t", FilePath = "/k/h", Description = "board" },
+                new Keycut { Name = "zed", Target = "/t", FilePath = "/k/zed", Description = "tickets" },
+            };
+
+            WithBox(keycuts, (window, box, recorder) =>
+            {
+                Type(window, "h tickets");
+                Assert.Equal(new[] { "h" }, Names(box));
+            });
+        }
+
+        [AvaloniaFact]
+        public void AnUnknownNameWithArguments_OffersToCreateTheNameAlone()
+        {
+            WithBox((window, box, recorder) =>
+            {
+                Type(window, "zz foo");
+                Assert.Equal(new[] { "Create “zz”…" }, Names(box));
+                MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
+                Assert.Equal(new[] { "zz" }, recorder.Created);
+            });
+        }
+
+        [AvaloniaFact]
+        public void TabWithArguments_CompletesTheNameAndKeepsThem()
+        {
+            WithBox((window, box, recorder) =>
+            {
+                Type(window, "gmap HA-1");
+                Assert.Equal(string.Empty, box.Completion);
+                MainWindowTests.Press(window, Key.Tab, RawInputModifiers.None);
+                Assert.Equal("gmaps HA-1", box.Text);
+                Assert.Equal("HA-1", box.Arguments);
             });
         }
 
@@ -299,6 +463,7 @@ namespace keycuts.Tests
 
                 ScrollTo(window, 1000);
                 box.Reset();
+                box.Expand();
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(0, Scroller(window).Offset.Y);
                 Assert.Equal(0, List(window).SelectedIndex);
@@ -468,6 +633,9 @@ namespace keycuts.Tests
                 MainWindowTests.Press(window, Key.Back, RawInputModifiers.None);
                 Assert.Equal(-1, box.SelectedIndex);
 
+                // Clearing closed the rows again: the first Down opens them, the next chooses
+                MainWindowTests.Press(window, Key.Down, RawInputModifiers.None);
+                Assert.Equal(-1, box.SelectedIndex);
                 MainWindowTests.Press(window, Key.Down, RawInputModifiers.None);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(0, List(window).SelectedIndex);

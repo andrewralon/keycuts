@@ -59,7 +59,7 @@ namespace keycuts.Tests
             Assert.False(new SettingsViewModel(new Store()).IsRunBoxOffered);
             var (settings, _) = New();
             Assert.True(settings.IsRunBoxOffered);
-            Assert.Equal("⇧⌘Space", settings.ShortcutText);
+            Assert.Equal("⌃Space", settings.ShortcutText);
             Assert.Equal("Opens the Run box from any app.", settings.ShortcutNote);
             Assert.False(settings.ShortcutIsWarning);
         }
@@ -89,7 +89,7 @@ namespace keycuts.Tests
 
             settings.RecordShortcut(new RunBoxHotkey("Space", false, true, false, false));
 
-            Assert.Equal("⇧⌘Space", shortcut.Current!.Display);
+            Assert.Equal("⌃Space", shortcut.Current!.Display);
             Assert.Equal(new[] { true, false }, shortcut.Pauses);
             Assert.Equal("⌥Space", settings.ShortcutText);
             Assert.True(settings.ShortcutIsWarning);
@@ -116,7 +116,7 @@ namespace keycuts.Tests
             settings.IsRecordingShortcut = true;
             settings.IsRecordingShortcut = false;
             Assert.Equal(new[] { true, false }, shortcut.Pauses);
-            Assert.Equal("⇧⌘Space", settings.ShortcutText);
+            Assert.Equal("⌃Space", settings.ShortcutText);
 
             settings.IsRecordingShortcut = true;
             settings.ClearShortcut();

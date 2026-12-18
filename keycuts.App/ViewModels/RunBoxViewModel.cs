@@ -126,7 +126,7 @@ namespace keycuts.GUI.ViewModels
             }
         }
 
-        /// <summary>At the end of the hint line: how many keycuts there are in all, whatever is typed (#337).</summary>
+        /// <summary>At the right of the text box while the rows are open: how many keycuts there are in all, whatever is typed (#337).</summary>
         public string CountText
         {
             get { return keycuts.Count == 1 ? "1 keycut" : keycuts.Count + " keycuts"; }
@@ -182,7 +182,7 @@ namespace keycuts.GUI.ViewModels
             get { return isExpanded; }
         }
 
-        /// <summary>The rows and the hint line show: expanded, with something to list.</summary>
+        /// <summary>The rows show: expanded, with something to list.</summary>
         public bool ShowsRows
         {
             get { return isExpanded && Rows.Count > 0; }
@@ -216,12 +216,6 @@ namespace keycuts.GUI.ViewModels
         public bool OffersCreate
         {
             get { return Rows.Count == 1 && Rows[0].IsCreate; }
-        }
-
-        /// <summary>The hint line's word after Return: what Return does now.</summary>
-        public string ReturnHint
-        {
-            get { return OffersCreate ? " create" : " run"; }
         }
 
         /// <summary>The rest of the selected keycut's name after what was typed, shown in gray after the caret, which Tab takes.</summary>
@@ -394,7 +388,6 @@ namespace keycuts.GUI.ViewModels
             OnPropertyChanged(nameof(HasRows));
             OnPropertyChanged(nameof(ShowsRows));
             OnPropertyChanged(nameof(OffersCreate));
-            OnPropertyChanged(nameof(ReturnHint));
             OnPropertyChanged(nameof(Completion));
         }
     }

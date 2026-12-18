@@ -101,7 +101,6 @@ namespace keycuts.Tests
                 Assert.Equal(new[] { "gmaps", "gmail", "g", "dl" }, Names(box));
                 Assert.Equal(0, MainWindowTests.Named<ListBox>(window, "RunRows").SelectedIndex);
                 Assert.Equal(string.Empty, box.Completion);
-                Assert.Equal(" run", box.ReturnHint);
 
                 MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
 
@@ -116,17 +115,21 @@ namespace keycuts.Tests
             WithClosedBox((window, box, recorder) =>
             {
                 var rows = MainWindowTests.Named<ListBox>(window, "RunRows");
+                var count = MainWindowTests.Named<TextBlock>(window, "CountText");
                 Assert.False(box.IsExpanded);
                 Assert.False(box.ShowsRows);
                 Assert.False(rows.IsEffectivelyVisible);
+                Assert.False(count.IsEffectivelyVisible);
 
                 Type(window, "g");
                 Assert.True(box.ShowsRows);
                 Assert.True(rows.IsEffectivelyVisible);
+                Assert.True(count.IsEffectivelyVisible);
 
                 MainWindowTests.Press(window, Key.Back, RawInputModifiers.None);
                 Assert.False(box.ShowsRows);
                 Assert.False(rows.IsEffectivelyVisible);
+                Assert.False(count.IsEffectivelyVisible);
             });
         }
 
@@ -645,12 +648,13 @@ namespace keycuts.Tests
         }
 
         [AvaloniaFact]
-        public void TheHintLine_EndsWithHowManyKeycutsThereAre_WhateverIsTyped()
+        public void TheTextBox_EndsWithHowManyKeycutsThereAre_WhateverIsTyped()
         {
             WithBox(Many(8, 2), (window, box, recorder) =>
             {
                 var count = MainWindowTests.Named<TextBlock>(window, "CountText");
                 Assert.Equal("8 keycuts", count.Text);
+                Assert.True(count.IsEffectivelyVisible);
 
                 Type(window, "k0001");
                 Assert.Single(box.Rows);
@@ -663,27 +667,6 @@ namespace keycuts.Tests
                 box.Keycuts = Array.Empty<Keycut>();
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("0 keycuts", count.Text);
-            });
-        }
-
-        [AvaloniaFact]
-        public void TheHintLine_IsOnOneLine_CenteredInItsBar()
-        {
-            WithBox((window, box, recorder) =>
-            {
-                var line = MainWindowTests.Named<Grid>(window, "HintLine");
-                var hints = line.GetVisualDescendants().OfType<TextBlock>().ToList();
-                Assert.Equal(6, hints.Count);
-
-                foreach (var hint in hints)
-                {
-                    var middle = hint.TranslatePoint(new Point(0, hint.Bounds.Height / 2), line)!.Value.Y;
-                    Assert.InRange(middle, line.Bounds.Height / 2 - 0.5, line.Bounds.Height / 2 + 0.5);
-                }
-
-                // The words share a baseline; the arrows, from a fallback font, have their own line
-                var baselines = hints.Where(h => h.Text != "↑ ↓").Select(h => h.TranslatePoint(new Point(0, h.TextLayout.Baseline), line)!.Value.Y).ToList();
-                Assert.InRange(baselines.Max() - baselines.Min(), 0, 0.5);
             });
         }
 
@@ -775,7 +758,6 @@ namespace keycuts.Tests
                 var row = Assert.Single(box.Rows);
                 Assert.True(row.IsCreate);
                 Assert.Equal("Create “gmial”…", row.Name);
-                Assert.Equal(" create", box.ReturnHint);
 
                 MainWindowTests.Press(window, Key.Enter, RawInputModifiers.None);
 

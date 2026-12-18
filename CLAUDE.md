@@ -48,7 +48,7 @@ Merge release PRs into `main` with **a merge commit** (a rebase or squash leaves
 **Release prep** (one PR from `develop`, targeting `develop`; the owner merges it, then merges `develop` into `main`). When asked to prepare a release, do all of it on the owner's Mac; don't hand the Mac-side steps back:
 1. Bump `<Version>` in `Directory.Build.props`. Only when asked.
 2. **Regenerate the screenshots and GIFs** (`pwsh -File tools/New-Screenshots.ps1`) and commit only images that visibly changed. On a Mac it writes the `-mac` PNGs only; the Windows PNGs and the walkthrough GIFs need a Windows PC, so say plainly which are left for the owner.
-3. Run the tests and the format check, and `gh workflow run release.yml --ref <branch> -f dry_run=true` to prove both packages still build, sign and notarize (tell the owner before running it: it uses the signing secrets).
+3. Run the tests and the format check. Run the release dry run (`gh workflow run release.yml --ref <branch> -f dry_run=true`, about 8 minutes; tell the owner first, it uses the signing secrets) **only when** the release could break in ways PR CI can't see: `release.yml`, `tools/Build-MacPackage.sh`, `installer/`, signing or the release's file names changed, or an Apple certificate, the notary key or another secret is near expiry or hasn't been used in months. Otherwise skip it: PR CI already tests both systems and builds both MSIs for PRs into `main` (owner's decision, 2026-12-18).
 4. Check the `HOMEBREW_TAP_TOKEN` hasn't expired, or the cask PR quietly stops.
 
 ## Architecture

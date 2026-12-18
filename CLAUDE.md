@@ -17,7 +17,7 @@ keycuts writes **generated `.bat` files** into a folder on `PATH` so Win+R opens
 - Screenshots and GIFs: `pwsh -File tools/New-Screenshots.ps1` rewrites `docs/images` (the README's PNGs and its `walkthrough-*.gif`) via `ScreenshotTests` (inert unless `KEYCUTS_SCREENSHOTS_OUT` is set). Commit only images that visibly changed, GIFs included. The GIF's frames must share one size.
 - Mockups: `pwsh -File tools/Render-Mockup.ps1 -Html docs/mockups/<file>.html [-Out <png>] [-Width W -Height H]`. UI changes are sketched and approved this way first.
 - Icons: `pwsh -File tools/New-AppIcons.ps1` rewrites `assets/icons`.
-- macOS bundles: `tools/Build-MacPackage.sh [-v x.y.z] [-a arm64|x64|both]` builds the signed (with `APPLE_*` set) or ad-hoc `.pkg`; `tools/mac/new-dev-bundle.sh` makes a real-id `keycuts.app` (default `~/Desktop`) that uses your real settings and `~/Shortcuts`; `tools/mac/new-test-bundle.sh <sandbox>` makes the throwaway Debug one `check-app.sh` and `run` use. Both bundle scripts add Settings' Spotlight shortcut: the committed, signed `installer/macos/Run keycut.shortcut` (made from `Run keycut.plist` by `tools/mac/sign-spotlight-shortcut.sh --refresh`, which needs a Mac signed into iCloud; CI can't sign) is copied to `Contents/Resources/Spotlight`.
+- macOS bundles: `tools/Build-MacPackage.sh [-v x.y.z] [-a arm64|x64|both]` builds the signed (with `APPLE_*` set) or ad-hoc `.pkg`; `tools/mac/new-dev-bundle.sh` makes a real-id `keycuts.app` (default `~/Desktop`) that uses your real settings and `~/Shortcuts`; `tools/mac/new-test-bundle.sh <sandbox>` makes the throwaway Debug one `check-app.sh` and `run` use.
 - macOS UI checks: `tools/mac/check-app.sh [menus|drops|browse|contrast|torn]` drives a throwaway bundle of the real app (Finder and Safari drags, the file panel, Increase contrast, the Dock). It hides your other apps and flips Increase contrast while it runs; read `tools/mac/README.md` first.
 - macOS/Linux: build and test with `-p:EnableWindowsTargeting=true`; `dotnet format` takes no `-p:`, so set the environment variable: `EnableWindowsTargeting=true dotnet format keycuts.sln --verify-no-changes --severity error`. `dotnet test keycuts.Common.Tests` and `keycuts.App.Tests` run there (CI's `macos` job); a test that needs Windows behavior (cmd, `C:\` paths, PATH lookup, the registry) is `[WindowsFact]`/`[WindowsTheory]`; an `[AvaloniaFact]` measured in Segoe UI starts with `Assert.SkipUnless(OperatingSystem.IsWindows(), …)`.
 
@@ -47,9 +47,8 @@ Merge release PRs into `main` with **a merge commit** (a rebase or squash leaves
 **Release prep** (one PR from `develop`, targeting `develop`; the owner merges it, then merges `develop` into `main`). When asked to prepare a release, do all of it on the owner's Mac; don't hand the Mac-side steps back:
 1. Bump `<Version>` in `Directory.Build.props`. Only when asked.
 2. **Regenerate the screenshots and GIFs** (`pwsh -File tools/New-Screenshots.ps1`) and commit only images that visibly changed. On a Mac it writes the `-mac` PNGs only; the Windows PNGs and the walkthrough GIFs need a Windows PC, so say plainly which are left for the owner.
-3. **Re-sign the Spotlight shortcut**: `tools/mac/sign-spotlight-shortcut.sh --refresh` (needs this Mac signed into iCloud; CI can't sign). Its certificate lasts about 13 months, so a stale file may stop importing. Commit `installer/macos/Run keycut.shortcut` and `Run keycut.shortcut.info`, and check the `.info`'s `expires=` moved forward.
-4. Run the tests and the format check, and `gh workflow run release.yml --ref <branch> -f dry_run=true` to prove both packages still build, sign and notarize (tell the owner before running it: it uses the signing secrets).
-5. Check the `HOMEBREW_TAP_TOKEN` hasn't expired, or the cask PR quietly stops.
+3. Run the tests and the format check, and `gh workflow run release.yml --ref <branch> -f dry_run=true` to prove both packages still build, sign and notarize (tell the owner before running it: it uses the signing secrets).
+4. Check the `HOMEBREW_TAP_TOKEN` hasn't expired, or the cask PR quietly stops.
 
 ## Architecture
 

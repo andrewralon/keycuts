@@ -216,9 +216,7 @@ namespace keycuts.GUI
                 shellPath: OperatingSystem.IsMacOS() && !usesDebugFolder ? MacShellPath.CreateDefault() : null)
             {
                 RunBoxShortcut = OperatingSystem.IsMacOS() ? new MacRunBoxShortcut() : OperatingSystem.IsWindows() ? NewWindowsShortcut() : null,
-                LoginItem = OperatingSystem.IsMacOS() ? new MacLoginItem() : OperatingSystem.IsWindows() ? NewWindowsLoginItem() : null,
-                SpotlightShortcutFile = SpotlightShortcut.FindFile(),
-                OpenSpotlightShortcut = target => Desktops.Current.OpenTarget(target)
+                LoginItem = OperatingSystem.IsMacOS() ? new MacLoginItem() : OperatingSystem.IsWindows() ? NewWindowsLoginItem() : null
             };
 
             var shell = new ShellViewModel(

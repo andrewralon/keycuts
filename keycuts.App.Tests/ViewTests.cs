@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -414,26 +415,31 @@ namespace keycuts.Tests
             window.Close();
         }
 
+        // #369 (mockup auto-update-settings-v1): the row under Check for updates daily, no note, off with the daily check
         [AvaloniaFact]
-        public void Settings_TheSpotlightSection_IsShownWithTheFile_AndTheButtonOpensIt()
+        public void Settings_InstallUpdatesAutomatically_FollowsTheSetting_AndNeedsTheDailyCheck()
         {
-            var opened = new List<string>();
-            var without = Host(new SettingsView(), new SettingsViewModel(new FakeStore()), 768, 470);
-            Assert.False(Named<StackPanel>(without, "SpotlightSection").IsEffectivelyVisible);
-            without.Close();
+            var store = new FakeStore();
+            var vm = new SettingsViewModel(store);
+            var window = Host(new SettingsView(), vm, 768, 470);
 
-            var window = Host(new SettingsView(), new SettingsViewModel(new FakeStore())
-            {
-                SpotlightShortcutFile = "/x/Run keycut.shortcut",
-                OpenSpotlightShortcut = opened.Add
-            }, 768, 470);
+            var row = Named<Grid>(window, "InstallUpdatesRow");
+            var toggle = Named<ToggleButton>(window, "ToggleInstallUpdates");
+            Assert.True(row.IsEffectivelyVisible);
+            Assert.True(toggle.IsChecked);
+            Assert.True(toggle.IsEffectivelyEnabled);
+            Assert.Equal("Install updates automatically", AutomationProperties.GetName(toggle));
+            // The row sits right under the daily check
+            var check = Named<ToggleButton>(window, "ToggleCheckForUpdates");
+            Assert.True(toggle.TranslatePoint(new Point(0, 0), window)!.Value.Y > check.TranslatePoint(new Point(0, 0), window)!.Value.Y);
 
-            Assert.True(Named<StackPanel>(window, "SpotlightSection").IsEffectivelyVisible);
-            Assert.Equal(SettingsViewModel.SpotlightNote, Named<TextBlock>(window, "SpotlightNoteText").Text);
-            var button = Named<Button>(window, "BtnAddSpotlightShortcut");
-            Assert.Equal("add to Shortcuts", button.Content);
-            button.Command!.Execute(null);
-            Assert.Equal(new[] { "/x/Run keycut.shortcut" }, opened);
+            toggle.IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(Assert.Single(store.Saves).InstallUpdates);
+
+            vm.CheckForUpdates = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(toggle.IsEffectivelyEnabled);
             window.Close();
         }
 

@@ -62,6 +62,18 @@ namespace keycuts.Common
         /// <summary>The release (<c>1.2.0</c>) whose update notice was dismissed.</summary>
         public static readonly string DismissedReleaseKeyName = "DismissedRelease";
 
+        /// <summary>Install a newer release by itself (#369, #370). On unless set to 0, and only while <see cref="CheckForUpdatesKeyName"/> is on.</summary>
+        public static readonly string InstallUpdatesKeyName = "InstallUpdates";
+
+        /// <summary>The release (<c>1.2.0</c>) an automatic install was started for; the next start compares it with its own version.</summary>
+        public static readonly string PendingUpdateKeyName = "PendingUpdate";
+
+        /// <summary>How many times <see cref="PendingUpdateKeyName"/>'s release was started without a result (a DWORD).</summary>
+        public static readonly string UpdateAttemptsKeyName = "UpdateAttempts";
+
+        /// <summary>The release (<c>1.2.0</c>) whose automatic install failed: it is never tried again, and the notice shows instead.</summary>
+        public static readonly string FailedUpdateKeyName = "FailedUpdate";
+
         /// <summary>
         /// Before #238: the one keycuts folder whose keycuts were last given the lines that count runs (#187,
         /// <c>KeycutRepository.AddRunCounting</c>). Still read, as done; never written again.
@@ -179,6 +191,11 @@ namespace keycuts.Common
         public static bool GetCheckForUpdates()
         {
             return !(ReadValue(CheckForUpdatesKeyName) is int raw) || raw != 0;
+        }
+
+        public static bool GetInstallUpdates()
+        {
+            return !(ReadValue(InstallUpdatesKeyName) is int raw) || raw != 0;
         }
 
         public static DateTimeOffset? GetLastUpdateCheck()
@@ -372,6 +389,11 @@ namespace keycuts.Common
         public static void SetCheckForUpdates(bool checkForUpdates)
         {
             Backend.WriteDword(CheckForUpdatesKeyName, checkForUpdates ? 1 : 0);
+        }
+
+        public static void SetInstallUpdates(bool installUpdates)
+        {
+            Backend.WriteDword(InstallUpdatesKeyName, installUpdates ? 1 : 0);
         }
 
         public static void SetLastUpdateCheck(DateTimeOffset value)

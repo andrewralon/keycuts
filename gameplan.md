@@ -121,6 +121,6 @@ The overall order hasn't changed: **Windows first, then the parser safety net be
 
 | Issue | Decision | Why |
 |---|---|---|
-| macOS launcher (#104) | A Run box in keycuts (global hotkey, type the name, Enter) plus Terminal through `PATH`. A Spotlight quick key is investigated after the Avalonia rewrite; one `.app` per keycut and Raycast metadata are parked. | Spotlight doesn't run scripts; the Run box is the only option that works like Win+R with no third-party app. |
+| macOS launcher (#104) | A Run box in keycuts (global hotkey, type the name, Enter) plus Terminal through `PATH`. A Spotlight quick key shipped in 2.2.0 and was removed in 2.3.2 (#364); one `.app` per keycut and Raycast metadata are parked. | Spotlight doesn't run scripts; the Run box is the only option that works like Win+R with no third-party app. |
 | macOS keycuts (#100) | `#!/bin/sh` scripts with no extension, mode 755, in `~/Shortcuts`, with the `.bat` header lines as `#` comments. | Typeable in Terminal; the same default folder as Windows; `~/.local/bin` isn't on the default macOS `PATH`. |
 | UI framework (#98) | Avalonia for both platforms, covering everything the WPF app does; WPF is deleted. | One framework. The owner accepts the risk. |

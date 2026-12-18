@@ -211,7 +211,7 @@ README: install and use on macOS, a platform matrix (feature × Windows × macOS
 
 ### Phase 10: Spotlight, investigated (option B)
 
-*Done: investigated with the owner (#263), built as #328 (merged as #329 and #331), shipped in 2.2.0.* A better way to ship the signed file is #330 (research, for Opus).
+*Done: investigated with the owner (#263), built as #328 (merged as #329 and #331), shipped in 2.2.0.* **Removed in 2.3.2 (#364, 2026-12-18):** the Run box covers it, and the signed file needed re-signing in iCloud before every release; #330 closed as obsolete.
 
 **Result (2026-11-23, with the owner on macOS 26.6; #263, built as #328):** it works, with one manual step. Findings:
 
@@ -230,7 +230,6 @@ One shortcut, "Run keycut", with "Show in Spotlight" and "Receive input from Spo
 
 **Tracked in GitHub**
 - **#348**: check the torn corner on a Windows 11 machine (no ghost square outline or shadow around the cut-away corner; the window still has its rounded Windows 11 look elsewhere; the disabled Maximize button opens no snap layouts flyout, Plan correction 12). The fix for the outline (`FrameGlass`, #349) was verified on Windows 10 only. Also unchecked: the same corner in high contrast, which keeps the plain rectangle and the system border.
-- **#330**: research a better way to ship the Spotlight shortcut than a hand-signed file (the workflow signed into iCloud, an iCloud share link, or the app walking the user through it). Until then, **re-sign `installer/macos/Run keycut.shortcut` before every release** (CLAUDE.md, release prep); its certificate ends 2027-12-22. Untested: whether Shortcuts refuses an import after the certificate's end, and Spotlight runs after sleep or in large numbers.
 - **#295**: the macOS traffic lights are 12×14 against 16×16 in other apps. Re-stamping the launcher's SDK and resizing the buttons both failed; marked for an Opus attempt, with a newer-SDK launcher only as a last resort.
 
 **Owner's checks the plan left open** (none left: the last ones were done on 2026-11-25, and each is recorded under its phase or below)
@@ -285,7 +284,7 @@ Behavior is what `docs/internals.md` describes; each line needs a test or a reco
 - **xUnit major version** for Avalonia.Headless 12 (Phase 0.6). *Resolved: xUnit v3 (#265).*
 - **Universal binary vs two `.pkg` files**: two for now. A universal build needs every native library merged with `lipo`.
 - **Default hotkey**: *Resolved: ⇧⌘Space* (⌃⌥Space is a macOS default, Phase 0 results, correction 2; Windows uses Ctrl+Alt+Space). Later changed to ⌃Space (#363).
-- **Version numbers**: *Resolved:* 2.0.0 was the Avalonia cutover on Windows (2026-11-21); 2.1.0 the first macOS release; 2.2.0 added the Spotlight shortcut.
+- **Version numbers**: *Resolved:* 2.0.0 was the Avalonia cutover on Windows (2026-11-21); 2.1.0 the first macOS release; 2.2.0 added the Spotlight shortcut, which 2.3.2 removed (#364).
 
 ## Parked
 

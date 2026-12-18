@@ -51,10 +51,54 @@ namespace keycuts.Common
 
         /// <summary>The release (<c>1.2.0</c>) whose notice was dismissed; only a newer one shows again.</summary>
         string DismissedRelease { get; set; }
+
+        /// <summary>The Settings toggle Install updates automatically (#369, #370), on unless turned off.</summary>
+        bool InstallUpdates { get; }
+
+        /// <summary>The release (<c>1.2.0</c>) an automatic install was started for, or null; and how many times it was started.</summary>
+        (string Version, int Attempts)? PendingUpdate { get; set; }
+
+        /// <summary>The release (<c>1.2.0</c>) whose automatic install failed, never tried again; null or empty for none.</summary>
+        string FailedUpdate { get; set; }
     }
 
+    /// <summary>The update state in <see cref="RegistryStuff.Backend"/>: HKCU on Windows, settings.json on macOS.</summary>
     public class RegistryUpdateStateStore : IUpdateStateStore
     {
+        private readonly ISettingsBackend backend;
+
+        /// <param name="backend">Where the automatic-update values (#369) live; null is <see cref="RegistryStuff.Backend"/>. Tests pass their own.</param>
+        public RegistryUpdateStateStore(ISettingsBackend backend = null)
+        {
+            this.backend = backend ?? RegistryStuff.Backend;
+        }
+
+        public bool InstallUpdates
+        {
+            get { return !(backend.Read(RegistryStuff.InstallUpdatesKeyName) is int raw) || raw != 0; }
+        }
+
+        public (string Version, int Attempts)? PendingUpdate
+        {
+            get
+            {
+                return backend.Read(RegistryStuff.PendingUpdateKeyName) is string version && version.Length > 0
+                    ? (version, backend.Read(RegistryStuff.UpdateAttemptsKeyName) is int attempts ? attempts : 0)
+                    : null;
+            }
+            set
+            {
+                backend.WriteDword(RegistryStuff.UpdateAttemptsKeyName, value?.Attempts ?? 0);
+                backend.WriteString(RegistryStuff.PendingUpdateKeyName, value?.Version ?? string.Empty);
+            }
+        }
+
+        public string FailedUpdate
+        {
+            get { return backend.Read(RegistryStuff.FailedUpdateKeyName) as string; }
+            set { backend.WriteString(RegistryStuff.FailedUpdateKeyName, value ?? string.Empty); }
+        }
+
         public bool CheckForUpdates
         {
             get { return RegistryStuff.GetCheckForUpdates(); }
@@ -304,7 +348,7 @@ namespace keycuts.Common
             return ContextMenuRegistrar.IsRegistryFailure(e);
         }
 
-        private static T Read<T>(Func<T> read, T fallback)
+        internal static T Read<T>(Func<T> read, T fallback)
         {
             try
             {
@@ -316,7 +360,7 @@ namespace keycuts.Common
             }
         }
 
-        private static void Write(Action write)
+        internal static void Write(Action write)
         {
             try
             {

@@ -61,7 +61,9 @@ namespace keycuts.GUI
 
             // Issue #294: the lifetime shows its MainWindow when it starts, so a start at login (menu bar or tray only) leaves it unset until the
             // window is first shown, and dialogs still find their owner then. Windows says so with an argument (issue #307).
-            var atLogin = OperatingSystem.IsMacOS() ? MacLoginItem.LaunchedAtLogin() : desktop.Args?.Contains(WindowsLoginItem.StartupArgument) == true;
+            // After an automatic update made while the window was closed (#369), it comes back the same way
+            var atLogin = desktop.Args?.Contains(AutoUpdater.BackgroundArgument) == true ||
+                (OperatingSystem.IsMacOS() ? MacLoginItem.LaunchedAtLogin() : desktop.Args?.Contains(WindowsLoginItem.StartupArgument) == true);
             if (atLogin)
             {
                 mainWindow.Opened += (sender, e) => desktop.MainWindow ??= mainWindow;
@@ -110,6 +112,96 @@ namespace keycuts.GUI
                 mainWindow.Show();
             }
             _ = LoadPathVariablesAsync(shell);
+            WatchForQuietMoments(desktop);
+        }
+
+        /// <summary>The automatic updater (#369, #370); null where keycuts has no installer (not Windows or macOS).</summary>
+        private static AutoUpdater? autoUpdater;
+
+        private static IClassicDesktopStyleApplicationLifetime? lifetime;
+
+        private static Avalonia.Threading.DispatcherTimer? quietTimer;
+
+        /// <summary>How long every window must stay closed before an install starts, so a quick reopen isn't cut off.</summary>
+        private static readonly TimeSpan QuietDelay = TimeSpan.FromSeconds(5);
+
+        private static AutoUpdater? CreateAutoUpdater(UpdateChecker checker)
+        {
+            IUpdatePackage? package = OperatingSystem.IsWindows() ? new WindowsUpdatePackage() : OperatingSystem.IsMacOS() ? new MacUpdatePackage() : null;
+            if (package == null)
+            {
+                return null;
+            }
+
+            var updater = new AutoUpdater(checker, new GitHubReleaseSource(), new RegistryUpdateStateStore(), new UpdateDownloader(), package, AutoUpdater.DefaultFolder);
+            updater.ReadLastRun();
+            return updater;
+        }
+
+        /// <summary>
+        /// Installs a ready update (#369) and quits; keycuts comes back as <paramref name="relaunch"/> says. The helper waits for this
+        /// process to end, so it is started first. False when nothing was ready or the helper couldn't start (the footer says so).
+        /// </summary>
+        private static bool InstallUpdate(UpdateRelaunch relaunch)
+        {
+            return autoUpdater != null && lifetime != null && autoUpdater.Install(relaunch, () => lifetime.Shutdown());
+        }
+
+        /// <summary>
+        /// The quiet moments an update installs at: every window closed (keycuts in the tray or menu bar) for a few seconds, with
+        /// nothing being edited since no window is open; and a Quit, after which it doesn't come back.
+        /// </summary>
+        private static void WatchForQuietMoments(IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            lifetime = desktop;
+            if (autoUpdater is not { } updater)
+            {
+                return;
+            }
+
+            var timer = quietTimer = new Avalonia.Threading.DispatcherTimer { Interval = QuietDelay };
+            timer.Tick += (sender, e) =>
+            {
+                timer.Stop();
+                if (IsQuiet(desktop))
+                {
+                    InstallUpdate(UpdateRelaunch.Background);
+                }
+            };
+
+            void Consider()
+            {
+                if (IsQuiet(desktop))
+                {
+                    timer.Stop();
+                    timer.Start();
+                }
+                else
+                {
+                    timer.Stop();
+                }
+            }
+
+            updater.Changed += (sender, e) => Consider();
+            Window.WindowOpenedEvent.AddClassHandler<Window>((window, e) => Consider());
+            Window.WindowClosedEvent.AddClassHandler<Window>((window, e) => Consider());
+            Visual.IsVisibleProperty.Changed.AddClassHandler<Window>((window, e) => Avalonia.Threading.Dispatcher.UIThread.Post(Consider));
+            Consider();
+
+            desktop.ShutdownRequested += (sender, e) =>
+            {
+                timer.Stop();
+                if (updater.State == AutoUpdateState.Ready)
+                {
+                    // Already quitting: the helper only waits for it
+                    updater.Install(UpdateRelaunch.None, null);
+                }
+            };
+        }
+
+        private static bool IsQuiet(IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            return autoUpdater?.State == AutoUpdateState.Ready && !desktop.Windows.Any(window => window.IsVisible);
         }
 
         /// <summary>
@@ -131,7 +223,7 @@ namespace keycuts.GUI
                     ApplyTarget(shell, args);
                     WindowsTray.Show(mainWindow, 1);
                 }
-                else if (!args.Contains(WindowsLoginItem.StartupArgument))
+                else if (!args.Contains(WindowsLoginItem.StartupArgument) && !args.Contains(AutoUpdater.BackgroundArgument))
                 {
                     WindowsTray.Show(mainWindow, null);
                 }
@@ -201,7 +293,9 @@ namespace keycuts.GUI
                 addToPath);
 
             // #171: the GUI only; the CLI never checks
-            var updateNotice = new UpdateNoticeViewModel(UpdateChecker.CreateDefault());
+            var checker = UpdateChecker.CreateDefault();
+            autoUpdater = CreateAutoUpdater(checker);
+            var updateNotice = new UpdateNoticeViewModel(checker, autoUpdate: autoUpdater, install: autoUpdater == null ? null : InstallUpdate);
 
             // Settings is the window's third screen (#218), made fresh each time it opens
             Func<SettingsViewModel> settingsFactory = () => new SettingsViewModel(
@@ -217,8 +311,8 @@ namespace keycuts.GUI
             {
                 RunBoxShortcut = OperatingSystem.IsMacOS() ? new MacRunBoxShortcut() : OperatingSystem.IsWindows() ? NewWindowsShortcut() : null,
                 LoginItem = OperatingSystem.IsMacOS() ? new MacLoginItem() : OperatingSystem.IsWindows() ? NewWindowsLoginItem() : null,
-                SpotlightShortcutFile = SpotlightShortcut.FindFile(),
-                OpenSpotlightShortcut = target => Desktops.Current.OpenTarget(target)
+                AutoUpdate = autoUpdater,
+                InstallUpdate = autoUpdater == null ? null : InstallUpdate
             };
 
             var shell = new ShellViewModel(

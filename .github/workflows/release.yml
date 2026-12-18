@@ -199,13 +199,17 @@ jobs:
           # Build-MacPackage.sh stops at the first failure, so a package that gets here was signed, notarized and stapled
           mkdir -p artifacts/release
           cp artifacts/installer/osx-arm64/keycuts-setup-arm64.pkg artifacts/installer/osx-x64/keycuts-setup-x64.pkg artifacts/release/
+          # The apps alone, which automatic updates install (#370)
+          cp artifacts/installer/osx-arm64/keycuts-mac-arm64.zip artifacts/installer/osx-x64/keycuts-mac-x64.zip artifacts/release/
 
       - name: Keep the macOS packages
         if: steps.secrets.outputs.have == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-release
-          path: artifacts/release/*.pkg
+          path: |
+            artifacts/release/*.pkg
+            artifacts/release/keycuts-mac-*.zip
           if-no-files-found: error
           retention-days: ${{ inputs.dry_run && 7 || 1 }}
 
@@ -238,8 +242,10 @@ jobs:
         id: files
         run: |
           cd artifacts/release
-          [ "$(ls -1 *.msi | wc -l)" -eq 2 ] && [ "$(ls -1 *.zip | wc -l)" -eq 2 ] || { echo "::error::The two MSIs and two portable zips must all be here."; ls -l; exit 1; }
+          [ "$(ls -1 *.msi | wc -l)" -eq 2 ] && [ "$(ls -1 keycuts-portable-*.zip | wc -l)" -eq 2 ] || { echo "::error::The two MSIs and two portable zips must all be here."; ls -l; exit 1; }
           pkgs="$(ls -1 *.pkg 2>/dev/null | wc -l)"
+          # Each .pkg comes with its app as a zip, which automatic updates install (#370)
+          [ "$(ls -1 keycuts-mac-*.zip 2>/dev/null | wc -l)" -eq "$pkgs" ] || { echo "::error::Each macOS package needs its keycuts-mac zip."; ls -l; exit 1; }
           if [ "$pkgs" -eq 2 ]; then
             echo "has_macos=true" >> "$GITHUB_OUTPUT"
           elif [ "$pkgs" -eq 0 ]; then
@@ -279,7 +285,7 @@ jobs:
             cat "$RUNNER_TEMP/assets.md"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ steps.files.outputs.has_macos }}" = true ]; then
-            printf '\nThe macOS packages are signed with Developer ID, notarized by Apple and stapled.\n' >> "$GITHUB_STEP_SUMMARY"
+            printf '\nThe macOS packages are signed with Developer ID, notarized by Apple and stapled; the keycuts-mac zips hold the same notarized app.\n' >> "$GITHUB_STEP_SUMMARY"
           else
             printf '\n**No macOS packages:** the Apple secrets are not set, so this release has the Windows files only.\n' >> "$GITHUB_STEP_SUMMARY"
           fi

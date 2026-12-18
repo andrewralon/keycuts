@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -10,18 +11,57 @@ using System.Threading.Tasks;
 
 namespace keycuts.Common
 {
-    /// <summary>The newest published release as GitHub reports it: its tag (<c>v1.2.0</c>) and its page.</summary>
+    /// <summary>
+    /// The newest published release as GitHub reports it: its tag (<c>v1.2.0</c>), its page, and for automatic updates (#369, #370)
+    /// its files and its notes.
+    /// </summary>
     public sealed class LatestRelease
     {
-        public LatestRelease(string tag, string url)
+        public LatestRelease(string tag, string url, IReadOnlyList<ReleaseAsset> assets = null, string notes = null)
         {
             Tag = tag ?? throw new ArgumentNullException(nameof(tag));
             Url = url ?? throw new ArgumentNullException(nameof(url));
+            Assets = assets ?? Array.Empty<ReleaseAsset>();
+            Notes = notes ?? string.Empty;
         }
 
         public string Tag { get; }
 
         /// <summary>The release page. Always a page of this repository (see <see cref="GitHubReleaseSource.IsReleasePage"/>).</summary>
+        public string Url { get; }
+
+        /// <summary>The attached files whose download URL is a page of this repository; any other is left out.</summary>
+        public IReadOnlyList<ReleaseAsset> Assets { get; }
+
+        /// <summary>The release notes (<c>body</c>), where <see cref="AutoUpdater.NoAutoUpdateMarker"/> stops automatic installs.</summary>
+        public string Notes { get; }
+
+        /// <summary>The file of that name, or null.</summary>
+        public ReleaseAsset FindAsset(string name)
+        {
+            foreach (var asset in Assets)
+            {
+                if (string.Equals(asset.Name, name, StringComparison.Ordinal))
+                {
+                    return asset;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>A file attached to a release: its name (<c>keycuts-setup-x64.msi</c>) and its download URL.</summary>
+    public sealed class ReleaseAsset
+    {
+        public ReleaseAsset(string name, string url)
+        {
+            Name = name ?? throw new ArgumentNullException(nameof(name));
+            Url = url ?? throw new ArgumentNullException(nameof(url));
+        }
+
+        public string Name { get; }
+
         public string Url { get; }
     }
 
@@ -147,11 +187,28 @@ namespace keycuts.Common
                 throw new InvalidDataException("The release has no tag_name.");
             }
 
-            var url = root.TryGetProperty("html_url", out var urlElement) && urlElement.ValueKind == JsonValueKind.String
-                ? urlElement.GetString()
-                : null;
+            var url = StringProperty(root, "html_url");
+            var assets = new List<ReleaseAsset>();
+            if (root.TryGetProperty("assets", out var assetsElement) && assetsElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var asset in assetsElement.EnumerateArray())
+                {
+                    var name = asset.ValueKind == JsonValueKind.Object ? StringProperty(asset, "name") : null;
+                    var download = asset.ValueKind == JsonValueKind.Object ? StringProperty(asset, "browser_download_url") : null;
+                    // Only this repository's files: the URL is downloaded and, after its checks, installed
+                    if (!string.IsNullOrWhiteSpace(name) && IsReleasePage(download))
+                    {
+                        assets.Add(new ReleaseAsset(name, download));
+                    }
+                }
+            }
 
-            return new LatestRelease(tagElement.GetString().Trim(), IsReleasePage(url) ? url : ReleasesPageUrl);
+            return new LatestRelease(tagElement.GetString().Trim(), IsReleasePage(url) ? url : ReleasesPageUrl, assets, StringProperty(root, "body"));
+        }
+
+        private static string StringProperty(JsonElement element, string name)
+        {
+            return element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
         }
 
         /// <summary>

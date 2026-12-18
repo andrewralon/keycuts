@@ -181,6 +181,11 @@ namespace keycuts.Common
             return RegistryStuff.GetCheckForUpdates();
         }
 
+        public bool GetInstallUpdates()
+        {
+            return RegistryStuff.GetInstallUpdates();
+        }
+
         #endregion Get Methods
 
         #region Set Methods
@@ -236,6 +241,14 @@ namespace keycuts.Common
             if (RegistryStuff.GetCheckForUpdates() != checkForUpdates)
             {
                 RegistryStuff.SetCheckForUpdates(checkForUpdates);
+            }
+        }
+
+        public void SetInstallUpdates(bool installUpdates)
+        {
+            if (RegistryStuff.GetInstallUpdates() != installUpdates)
+            {
+                RegistryStuff.SetInstallUpdates(installUpdates);
             }
         }
 

@@ -1,0 +1,12 @@
+#!/bin/sh
+# keycuts' .pkg postinstall (#370): hand keycuts.app to the user who installed it, as a drag into Applications would, so keycuts
+# can replace itself when it installs an update (Settings, Install updates automatically) without asking for a password. The
+# installer runs this as root; $2 is where the package went (/Applications). Never fails the install.
+user="$(/usr/bin/stat -f %Su /dev/console 2>/dev/null)"
+case "$user" in
+  "" | root | loginwindow | _mbsetupuser) exit 0 ;;
+esac
+app="${2:-/Applications}/keycuts.app"
+[ -d "$app" ] || app="/Applications/keycuts.app"
+[ -d "$app" ] && /usr/sbin/chown -R "$user:staff" "$app" 2>/dev/null
+exit 0

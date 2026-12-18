@@ -10,6 +10,9 @@
 # macOS keycuts are sh scripts: /bin/sh reads a CR as part of the line
 tests/corpus/macos/** text eol=lf
 
+# The .pkg's postinstall runs under /bin/sh (#370)
+installer/macos/scripts/* text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

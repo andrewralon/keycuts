@@ -46,7 +46,7 @@ Your keycuts in `~/Shortcuts` stay. The `keycuts` and `keypaste` commands in tha
   <img src="docs/images/manager-light.png" alt="The manager: a row for a new keycut over a searchable table of keycuts." width="830">
 </picture>
 
-**Settings:** output folder, the Run box shortcut, open at login, theme, icon (with or without its background; Windows), right-click menu, update checks, and environment-variable paths (`%USERPROFILE%\...`) for a portable keycuts folder.
+**Settings:** output folder, the Run box shortcut, open at login, theme, icon (with or without its background; Windows), right-click menu, update checks and automatic updates, and environment-variable paths (`%USERPROFILE%\...`) for a portable keycuts folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
@@ -75,7 +75,7 @@ Your keycuts in `~/Shortcuts` stay. The `keycuts` and `keypaste` commands in tha
 
 </details>
 
-The app checks GitHub for updates at most once a day. No telemetry: run counts are files in `%LOCALAPPDATA%\keycuts\usage` that never leave your PC.
+The app checks GitHub for updates at most once a day, and with **Install updates automatically** (on unless you turn it off) it installs a newer release by itself: it downloads it, checks it against the release's `SHA256SUMS.txt` (and on macOS its Developer ID signature), and installs it while keycuts is closed to the system tray or menu bar, or as you quit it, then comes back where it was. No installer windows and no password. If it can't (a portable copy, a failed download), the footer offers **download** instead. On macOS this works for a copy installed from the `.pkg` or Homebrew in 2.3.2 or later; an older install updates by hand once. No telemetry: run counts are files in `%LOCALAPPDATA%\keycuts\usage` that never leave your PC.
 
 **Keycuts from older versions:** the first time the app opens a keycuts folder, it brings keycuts written by older versions to the current format. It renames their `<destination>` line to `<target>`, and folder keycuts get `START "" /B` in front of their Explorer line, so their console window closes sooner. Nothing else in the files changes, and their date modified stays the same. The originals are copied to a hidden `.keycuts-backup\<date-time>` folder inside the keycuts folder first, and a message says where.
 
@@ -103,7 +103,7 @@ Spotlight and the Finder don't run scripts by name, so keycuts has two launchers
 | Paths that move between accounts | `%USERPROFILE%`-style variables | `$HOME` |
 | Delete with undo | Recycle Bin | Trash |
 | Open at login | yes (the tray) | yes (the menu bar) |
-| Themes, icons, update check | yes | yes |
+| Themes, icons, update check, automatic updates | yes | yes |
 | Command line | `keycuts`, `keypaste` | the same, plus `keycuts path` |
 
 **Known gaps on macOS:** no Spotlight launch (use the Run box); no right-click on a folder's background; no CLSID or hosts-file keycuts; no `.lnk` handling; a Finder alias can't be a target (use the original item).

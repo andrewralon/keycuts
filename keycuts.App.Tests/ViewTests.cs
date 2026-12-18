@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -411,6 +412,34 @@ namespace keycuts.Tests
                 Assert.True(bottom <= 470 - 16, name + " ends at " + bottom);
             }
 
+            window.Close();
+        }
+
+        // #369 (mockup auto-update-settings-v1): the row under Check for updates daily, no note, off with the daily check
+        [AvaloniaFact]
+        public void Settings_InstallUpdatesAutomatically_FollowsTheSetting_AndNeedsTheDailyCheck()
+        {
+            var store = new FakeStore();
+            var vm = new SettingsViewModel(store);
+            var window = Host(new SettingsView(), vm, 768, 470);
+
+            var row = Named<Grid>(window, "InstallUpdatesRow");
+            var toggle = Named<ToggleButton>(window, "ToggleInstallUpdates");
+            Assert.True(row.IsEffectivelyVisible);
+            Assert.True(toggle.IsChecked);
+            Assert.True(toggle.IsEffectivelyEnabled);
+            Assert.Equal("Install updates automatically", AutomationProperties.GetName(toggle));
+            // The row sits right under the daily check
+            var check = Named<ToggleButton>(window, "ToggleCheckForUpdates");
+            Assert.True(toggle.TranslatePoint(new Point(0, 0), window)!.Value.Y > check.TranslatePoint(new Point(0, 0), window)!.Value.Y);
+
+            toggle.IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(Assert.Single(store.Saves).InstallUpdates);
+
+            vm.CheckForUpdates = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(toggle.IsEffectivelyEnabled);
             window.Close();
         }
 

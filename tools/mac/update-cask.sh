@@ -30,6 +30,8 @@ cask "keycuts" do
   desc "Open anything by nickname: from Terminal, or from the Run box"
   homepage "https://github.com/andrewralon/keycuts"
 
+  # The app installs its own updates (#370), so brew upgrade leaves it alone unless asked with --greedy
+  auto_updates true
   depends_on macos: :ventura
 
   pkg "keycuts-setup-#{arch}.pkg"

@@ -59,6 +59,9 @@
     <Style Selector="TextBlock.SettingNote.warning">
       <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
     </Style>
+    <Style Selector="TextBlock#UpdateStatusMessage.error">
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
     <Style Selector="TextBlock#IconPickerNoteText.error">
       <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     </Style>
@@ -215,12 +218,18 @@
                           AutomationProperties.HelpText="{x:Static gui:PlatformText.TransparentIconNote}" />
           </Grid>
 
-          <!-- Updates (#171): only reads the latest release from GitHub and links to its page -->
+          <!-- Updates (#171): reads the latest release from GitHub; Install updates automatically (#369, #370) installs it -->
           <controls:SectionLabel Text="Updates" Classes="LaterSection" />
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="Check for updates daily" Classes="SettingName" VerticalAlignment="Center" />
             <ToggleButton x:Name="ToggleCheckForUpdates" Grid.Column="1" Theme="{StaticResource ToggleSwitch}" Margin="16,0,0,0"
                           VerticalAlignment="Center" IsChecked="{Binding CheckForUpdates}" AutomationProperties.Name="Check for updates daily" />
+          </Grid>
+          <!-- No note (mockup auto-update-settings-v1): it installs while the window is closed. Off with the daily check, which it needs. -->
+          <Grid x:Name="InstallUpdatesRow" Classes="SettingRow" ColumnDefinitions="*,Auto" IsEnabled="{Binding IsInstallUpdatesEnabled}">
+            <TextBlock Text="Install updates automatically" Classes="SettingName" VerticalAlignment="Center" />
+            <ToggleButton x:Name="ToggleInstallUpdates" Grid.Column="1" Theme="{StaticResource ToggleSwitch}" Margin="16,0,0,0"
+                          VerticalAlignment="Center" IsChecked="{Binding InstallUpdates}" AutomationProperties.Name="Install updates automatically" />
           </Grid>
 
           <!-- The version, the update status and check now: hidden only for the README's screenshots -->
@@ -233,13 +242,14 @@
               </TextBlock>
               <WrapPanel Margin="0,4,0,0">
                 <TextBlock x:Name="UpdateStatusMessage" Text="{Binding UpdateStatusText}" Theme="{StaticResource Caption}"
-                           Classes.silent="{Binding !HasUpdateStatus}" AutomationProperties.LiveSetting="Polite" />
-                <!-- Only while a newer release is known -->
+                           Classes.silent="{Binding !HasUpdateStatus}" Classes.error="{Binding HasUpdateProblem}"
+                           AutomationProperties.LiveSetting="Polite" />
+                <!-- Only while a newer release is known: download, or install now once it is downloaded -->
                 <StackPanel Orientation="Horizontal" IsVisible="{Binding IsUpdateAvailable}">
                   <TextBlock Text=" · " Theme="{StaticResource Caption}" />
-                  <HyperlinkButton x:Name="SettingsDownloadLink" Padding="0" Content="download" FontSize="{StaticResource FontSizeCaption}"
+                  <HyperlinkButton x:Name="SettingsDownloadLink" Padding="0" Content="{Binding UpdateLinkText}" FontSize="{StaticResource FontSizeCaption}"
                                    Command="{Binding DownloadUpdateCommand}" Foreground="{DynamicResource AccentTextBrush}"
-                                   AutomationProperties.Name="Download the new version" />
+                                   AutomationProperties.Name="{Binding UpdateLinkText}" />
                 </StackPanel>
               </WrapPanel>
             </StackPanel>

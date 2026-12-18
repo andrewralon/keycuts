@@ -3,7 +3,8 @@
 #
 #   tools/Build-MacPackage.sh [-v x.y.z] [-a arm64|x64|both]      default: the version in Directory.Build.props, both
 #
-# Output: artifacts/installer/osx-<arch>/keycuts-setup-<arch>.pkg, matching the two MSIs.
+# Output: artifacts/installer/osx-<arch>/keycuts-setup-<arch>.pkg, matching the two MSIs, and keycuts-mac-<arch>.zip beside it:
+# the same signed (and, with the notary key, notarized and stapled) keycuts.app, which the app's automatic update installs (#370).
 #
 # Signing and notarizing are on only when the identities are in the environment; without them the .pkg is ad-hoc signed and
 # unsigned, fine for trying it, and Gatekeeper will object to it on another Mac:
@@ -37,7 +38,7 @@ build_one()
   local arch="$1" rid="osx-$1"
   local work="$repo/artifacts/mac/$rid" out="$repo/artifacts/installer/$rid"
   local app="$work/keycuts.app" macos="$work/keycuts.app/Contents/MacOS"
-  local pkg="$out/keycuts-setup-$arch.pkg"
+  local pkg="$out/keycuts-setup-$arch.pkg" zip="$out/keycuts-mac-$arch.zip"
 
   echo "== $rid ($version)"
   rm -rf "$work" "$out"
@@ -61,8 +62,9 @@ build_one()
 
   sign_app "$app" "$macos"
 
-  # Installs into /Applications; the app does the per-user work (the folder, the shims, the Quick Action) at its first start
-  pkgbuild --component "$app" --install-location /Applications "$work/keycuts-component.pkg" >/dev/null
+  # Installs into /Applications; the app does the per-user work (the folder, the shims, the Quick Action) at its first start. The
+  # postinstall only hands the app to the user who installed it, so automatic updates can replace it without a password (#370).
+  pkgbuild --component "$app" --install-location /Applications --scripts "$repo/installer/macos/scripts" "$work/keycuts-component.pkg" >/dev/null
   productbuild --package "$work/keycuts-component.pkg" "$work/keycuts-unsigned.pkg" >/dev/null
   if [ -n "$installer_identity" ]; then
     productsign --sign "$installer_identity" --timestamp "$work/keycuts-unsigned.pkg" "$pkg" >/dev/null
@@ -74,12 +76,19 @@ build_one()
     xcrun notarytool submit "$pkg" --key "$APPLE_NOTARY_KEY_PATH" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID" --wait
     xcrun stapler staple "$pkg"
     spctl -a -vvv -t install "$pkg"
+    # The notary gave the app inside the package its own ticket too: staple it, so the zip's app checks out offline. Not fatal:
+    # Gatekeeper can still look the ticket up online, and the app's own update checks the signature and team, not the ticket.
+    xcrun stapler staple "$app" || echo "   warning: couldn't staple keycuts.app itself; the zip's app is notarized but unstapled" >&2
   fi
+
+  # The app alone, for automatic updates (#370): ditto keeps the signature's extended attributes and the bundle's symlinks
+  ditto -c -k --keepParent "$app" "$zip"
 
   local signed="no" notarized="no"
   [ -n "$installer_identity" ] && signed="yes"
   [ -n "$notarize" ] && [ -n "$installer_identity" ] && notarized="yes"
   echo "   $pkg ($(du -h "$pkg" | cut -f1)), signed: $signed, notarized: $notarized"
+  echo "   $zip ($(du -h "$zip" | cut -f1))"
 }
 
 # Phase 0 findings: sign every file in Contents/MacOS inside-out (the managed .dlls count as nested code), then the bundle, which

@@ -84,6 +84,9 @@ namespace keycuts.GUI.ViewModels
 
         private UpdateCheckResult? updateResult;
 
+        // Check now is waiting for GitHub
+        private bool checking;
+
         private string updateStatus = string.Empty;
 
         private readonly Action<ThemePreference> applyTheme;
@@ -166,7 +169,7 @@ namespace keycuts.GUI.ViewModels
             ChooseCommand = new RelayCommand(Choose);
             LaunchCommand = new RelayCommand(Launch, () => CanLaunch);
             CheckNowCommand = new AsyncRelayCommand(CheckNowAsync, () => updates != null);
-            DownloadUpdateCommand = new RelayCommand(DownloadUpdate, () => IsUpdateAvailable);
+            DownloadUpdateCommand = new RelayCommand(FollowUpdateLink, () => IsUpdateAvailable);
             RestoreDefaultsCommand = new RelayCommand(RestoreDefaults);
             ShowWelcomeCommand = new RelayCommand(() => ShowWelcomeRequested?.Invoke(this, EventArgs.Empty));
 
@@ -177,6 +180,7 @@ namespace keycuts.GUI.ViewModels
             useEnvironmentVariables = loaded.UseEnvironmentVariables;
             theme = loaded.Theme;
             checkForUpdates = loaded.CheckForUpdates;
+            installUpdates = loaded.InstallUpdates;
 
             // What an earlier check found, until Check now asks again
             var known = updates?.GetLatestKnown();
@@ -216,6 +220,7 @@ namespace keycuts.GUI.ViewModels
         /// <summary>Asks GitHub now, whatever the toggle and the last check, and always shows a result.</summary>
         public AsyncRelayCommand CheckNowCommand { get; }
 
+        /// <summary>The Version line's link: download (the release page), or install now.</summary>
         public RelayCommand DownloadUpdateCommand { get; }
 
         /// <summary>
@@ -440,7 +445,9 @@ namespace keycuts.GUI.ViewModels
             {
                 if (SetProperty(ref checkForUpdates, value))
                 {
+                    OnPropertyChanged(nameof(IsInstallUpdatesEnabled));
                     Store();
+                    RefreshUpdateStatus();
                 }
             }
         }
@@ -514,10 +521,10 @@ namespace keycuts.GUI.ViewModels
             get { return updateStatus.Length > 0; }
         }
 
-        /// <summary>Shows Download beside the status.</summary>
+        /// <summary>Shows the link (download or install now) beside the status.</summary>
         public bool IsUpdateAvailable
         {
-            get { return updateResult?.Status == UpdateStatus.Available; }
+            get { return hasUpdateLink; }
         }
 
         private Version CurrentVersion
@@ -613,7 +620,8 @@ namespace keycuts.GUI.ViewModels
                 RightClickContextMenus = rightClickContextMenus,
                 UseEnvironmentVariables = useEnvironmentVariables,
                 Theme = theme,
-                CheckForUpdates = checkForUpdates
+                CheckForUpdates = checkForUpdates,
+                InstallUpdates = installUpdates
             };
 
             SaveError = store.SaveOptions(settings);
@@ -635,12 +643,15 @@ namespace keycuts.GUI.ViewModels
             rightClickContextMenus = defaults.RightClickContextMenus;
             useEnvironmentVariables = defaults.UseEnvironmentVariables;
             checkForUpdates = defaults.CheckForUpdates;
+            installUpdates = defaults.InstallUpdates;
             var themeChanged = theme != defaults.Theme;
             theme = defaults.Theme;
 
             OnPropertyChanged(nameof(RightClickContextMenus));
             OnPropertyChanged(nameof(UseEnvironmentVariables));
             OnPropertyChanged(nameof(CheckForUpdates));
+            OnPropertyChanged(nameof(InstallUpdates));
+            OnPropertyChanged(nameof(IsInstallUpdatesEnabled));
             OnPropertyChanged(nameof(Theme));
 
             if (themeChanged)
@@ -660,6 +671,7 @@ namespace keycuts.GUI.ViewModels
             }
 
             Store();
+            RefreshUpdateStatus();
 
             // An icon that couldn't be saved says so in the picker, which is closed now: the page says it too, after any other problem
             if (iconChanged && HasIconError)
@@ -708,43 +720,26 @@ namespace keycuts.GUI.ViewModels
                 return;
             }
 
+            checking = true;
             ShowUpdateResult(null);
-            UpdateStatusText = CheckingForUpdatesMessage;
-            ShowUpdateResult(await updates.CheckNowAsync());
+            UpdateCheckResult result;
+            try
+            {
+                result = await updates.CheckNowAsync();
+            }
+            finally
+            {
+                checking = false;
+            }
+
+            ShowUpdateResult(result);
             UpdateChecked?.Invoke(this, EventArgs.Empty);
         }
 
         private void ShowUpdateResult(UpdateCheckResult? result)
         {
             updateResult = result;
-            OnPropertyChanged(nameof(IsUpdateAvailable));
-            DownloadUpdateCommand.RaiseCanExecuteChanged();
-
-            if (result == null)
-            {
-                return;
-            }
-
-            switch (result.Status)
-            {
-                case UpdateStatus.Available:
-                    UpdateStatusText = UpdateNoticeViewModel.FormatAvailable(result.Latest);
-                    break;
-                case UpdateStatus.UpToDate:
-                    UpdateStatusText = UpToDateMessage;
-                    break;
-                default:
-                    UpdateStatusText = UpdateCheckFailedMessage;
-                    break;
-            }
-        }
-
-        private void DownloadUpdate()
-        {
-            if (updateResult?.Status == UpdateStatus.Available)
-            {
-                openUrl(updateResult.ReleaseUrl);
-            }
+            RefreshUpdateStatus();
         }
 
         private void Choose()

@@ -18,7 +18,7 @@ namespace keycuts.GUI
     {
         /// <summary>For the XAML previewer only.</summary>
         public RunBoxWindow()
-            : this(new RunBoxViewModel(_ => { }, _ => { }, () => { }))
+            : this(new RunBoxViewModel((_, _) => { }, _ => { }, () => { }))
         {
         }
 

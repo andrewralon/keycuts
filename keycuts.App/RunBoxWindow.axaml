@@ -70,7 +70,7 @@
         </Grid>
       </Grid>
 
-      <StackPanel IsVisible="{Binding HasRows}">
+      <StackPanel IsVisible="{Binding ShowsRows}">
         <!-- MaxHeight also bounds the list: in a StackPanel it would have no end, and every row would be made (#337). The window
              scrolls to the selected row itself, for the keys only -->
         <Border Height="1" Background="{DynamicResource BorderBrush}" />

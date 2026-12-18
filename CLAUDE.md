@@ -4,7 +4,7 @@
 
 keycuts writes **generated `.bat` files** into a folder on `PATH` so Win+R opens anything by nickname (`npp`, `gmail`). The `.bat` is the product: no database, no list file. The output folder (default `%USERPROFILE%\Shortcuts`) is stored in `HKCU\Software\TeamRalon\keycuts`. Entry points: the app (Avalonia), the Explorer right-click verb (passes the target as `args[0]`, `keycuts.App/App.axaml.cs`), the CLI, or `keycuts.Common`.
 
-**On macOS** the product is an extensionless `#!/bin/sh` script (mode 755, LF) in `~/Shortcuts`, with the same header lines as the `.bat` behind `# ` (see "macOS keycuts" below); you run it from the app's Run box (a global hotkey, ⇧⌘Space) or by name in Terminal (the folder on `PATH` through a marked block in `~/.zprofile`). Settings are JSON in `~/Library/Application Support/keycuts/settings.json`. Windows and macOS are one codebase: `ScriptFormats.Current` (`BatFormat` or `ShFormat`), `ISettingsBackend`, `IDesktop`.
+**On macOS** the product is an extensionless `#!/bin/sh` script (mode 755, LF) in `~/Shortcuts`, with the same header lines as the `.bat` behind `# ` (see "macOS keycuts" below); you run it from the app's Run box (a global hotkey, ⌃Space) or by name in Terminal (the folder on `PATH` through a marked block in `~/.zprofile`). Settings are JSON in `~/Library/Application Support/keycuts/settings.json`. Windows and macOS are one codebase: `ScriptFormats.Current` (`BatFormat` or `ShFormat`), `ISettingsBackend`, `IDesktop`.
 
 ## Commands
 

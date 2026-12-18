@@ -134,6 +134,25 @@ namespace keycuts.Tests
         }
 
         [AvaloniaFact]
+        public void OpeningTheBoxAgain_AfterItWasOpen_HidesTheRowsAndTheCount()
+        {
+            WithBox((window, box, recorder) =>
+            {
+                var rows = MainWindowTests.Named<ListBox>(window, "RunRows");
+                var count = MainWindowTests.Named<TextBlock>(window, "CountText");
+                Type(window, "g");
+                Assert.True(count.IsEffectivelyVisible);
+
+                box.Reset();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.False(box.IsExpanded);
+                Assert.False(rows.IsEffectivelyVisible);
+                Assert.False(count.IsEffectivelyVisible);
+            });
+        }
+
+        [AvaloniaFact]
         public void TheClosedBox_IsAsHighAsTheInputRow()
         {
             WithClosedBox((window, box, recorder) =>

@@ -239,7 +239,7 @@ namespace keycuts.GUI.ViewModels
         {
             text = string.Empty;
             moved = false;
-            isExpanded = false;
+            SetExpanded(false);
             OnPropertyChanged(nameof(Text));
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(Arguments));
